@@ -9,7 +9,17 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Marca de WhatsApp en Envíos (2026-11-30)
+
+- Tras confirmación positiva de WAHA, el botón del envío muestra una palomita y la etiqueta «WhatsApp enviado · Volver a enviar». Se conserva el borrador al volver a pulsarlo. Cancelación, error y falta de confirmación no marcan el envío. El recordatorio de bodega no escribe esta marca.
+- La marca se guarda por ID de envío en el almacenamiento local del navegador. Permanece al recargar y se comparte entre pestañas del mismo sitio en ese navegador. No representa confirmación de lectura o entrega y no se replica a otros dispositivos. Sin migraciones. Ajuste para revisar en Dev.
+
 ### Último cierre operativo verificado: 2026-11-24
+
+- Ajuste visual de Comentario interno publicado en `ff2fcec`. Local, GitHub main, frontend Dev y PS verificados en el mismo commit con assets idénticos. En Chromium el texto escrito pasó de 1.0:1 a 18.4:1 en noche y tiene 17.8:1 de día. El título y el placeholder también se comprobaron en ambos temas. Web y API PS 200.
+- Se reconstruyeron solo frontends. Backend, PostgreSQL y Redis de PS conservaron IDs y arranque. Dev continúa encendido. Cierre registrado en MemPalace.
+
+### Cierre anterior: despliegue del comentario y WhatsApp (2026-11-24)
 
 - Release `5507139` activo en PS y Dev. HEAD, GitHub `main` y estampas de ambos frontends coinciden; se compararon todos los assets y archivos Python instalados. Dev permanece encendido.
 - El usuario autorizó el despliegue y la columna de comentario interno con la condición de conservar los registros y funciones existentes. PostgreSQL y Redis conservaron contenedores y montajes; solo se reconstruyeron frontend y backend de PS. Se aplicó exclusivamente la migración 0055. No se importaron datos de Dev ni se enviaron mensajes.

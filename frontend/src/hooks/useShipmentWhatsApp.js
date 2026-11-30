@@ -48,9 +48,31 @@ export function buildWarehouseReminder(clientName, { items }, shareUrl) {
   ].join('\n\n');
 }
 
+const SENT_SHIPMENTS_KEY = 'shipment_whatsapp_sent_ids';
+
+function readSentShipments() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(SENT_SHIPMENTS_KEY) || '[]');
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess }) {
   const [activeMessage, setActiveMessage] = V.useState(null);
+  const [sentShipmentWhatsAppIds, setSentShipmentWhatsAppIds] = V.useState(readSentShipments);
   const busyRef = V.useRef(false);
+
+  V.useEffect(() => {
+    const syncSentShipments = (event) => {
+      if (event.key === SENT_SHIPMENTS_KEY || event.key === null) {
+        setSentShipmentWhatsAppIds(readSentShipments());
+      }
+    };
+    window.addEventListener('storage', syncSentShipments);
+    return () => window.removeEventListener('storage', syncSentShipments);
+  }, []);
 
   const compose = V.useCallback(async ({ client, shipment }) => {
     if (busyRef.current) return;
@@ -89,10 +111,24 @@ export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShare
         fields: [{ name: 'text', type: 'whatsapp', label: 'Mensaje', value: text, required: true, rows: 10 }],
       });
       if (!draft) return;
-      await apiFetch('/whatsapp/send-text/', {
+      const sent = await apiFetch('/whatsapp/send-text/', {
         method: 'POST',
         body: JSON.stringify({ chat_id: chatId, text: draft.text.trim() }),
       });
+      if (sent?.ok !== true) {
+        throw new Error('WAHA no confirmó el envío del mensaje.');
+      }
+      if (shipment) {
+        const nextIds = readSentShipments();
+        for (const id of sentShipmentWhatsAppIds) nextIds.add(id);
+        nextIds.add(Number(shipment.id));
+        try {
+          localStorage.setItem(SENT_SHIPMENTS_KEY, JSON.stringify([...nextIds]));
+        } catch {
+          // Keep the indicator for the current session if storage is unavailable.
+        }
+        setSentShipmentWhatsAppIds(nextIds);
+      }
       notifySuccess('Mensaje enviado por WhatsApp.');
     } catch (error) {
       console.error('Failed sending WhatsApp message', error);
@@ -101,7 +137,7 @@ export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShare
       busyRef.current = false;
       setActiveMessage(null);
     }
-  }, [user, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess]);
+  }, [user, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess, sentShipmentWhatsAppIds]);
 
   const sendShipmentWhatsApp = V.useCallback((shipment) => {
     if (shipment?.id && shipment.client) return compose({ shipment });
@@ -112,6 +148,7 @@ export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShare
 
   return {
     sendShipmentWhatsApp,
+    sentShipmentWhatsAppIds,
     sendingShipmentWhatsAppId: activeMessage?.shipmentId ?? null,
     sendWarehouseReminder,
     sendingWarehouseReminderId: activeMessage?.clientId ?? null,

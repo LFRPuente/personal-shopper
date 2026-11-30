@@ -503,7 +503,7 @@ function nh() {
     generateClientHistoryShareLink = clientsDomain.generateClientHistoryShareLink,
     copyClientMissionShareLink = clientsDomain.copyClientMissionShareLink,
     copyClientShipmentHistoryLink = clientsDomain.copyClientShipmentHistoryLink,
-    { sendShipmentWhatsApp, sendingShipmentWhatsAppId, sendWarehouseReminder, sendingWarehouseReminderId } = useShipmentWhatsApp({
+    { sendShipmentWhatsApp, sentShipmentWhatsAppIds, sendingShipmentWhatsAppId, sendWarehouseReminder, sendingWarehouseReminderId } = useShipmentWhatsApp({
       user: J,
       apiFetch: I,
       generateClientHistoryShareLink,
@@ -6906,6 +6906,7 @@ function nh() {
     shipmentEvidenceUploadingId,
     copyClientShipmentHistoryLink,
     sendShipmentWhatsApp,
+    sentShipmentWhatsAppIds,
     sendingShipmentWhatsAppId,
     copiedClientShareLinks,
     deleteShipment,
@@ -6962,6 +6963,7 @@ function nh() {
     shipmentEvidenceUploadingId,
     copyClientShipmentHistoryLink,
     sendShipmentWhatsApp,
+    sentShipmentWhatsAppIds,
     sendingShipmentWhatsAppId,
     copiedClientShareLinks,
     deleteShipment,

@@ -37,6 +37,7 @@ export const SHIPMENTS_SECTION_REQUIRED_CONTEXT = [
   'shipmentEvidenceUploadingId',
   'copyClientShipmentHistoryLink',
   'sendShipmentWhatsApp',
+  'sentShipmentWhatsAppIds',
   'sendingShipmentWhatsAppId',
   'copiedClientShareLinks',
   'deleteShipment',
@@ -95,6 +96,7 @@ const DEFAULT_CONTEXT = {
   shipmentEvidenceUploadingId: null,
   copyClientShipmentHistoryLink: () => {},
   sendShipmentWhatsApp: () => {},
+  sentShipmentWhatsAppIds: new Set(),
   sendingShipmentWhatsAppId: null,
   copiedClientShareLinks: [],
   deleteShipment: () => {},
@@ -1076,6 +1078,7 @@ const ShipmentsSection = V.memo(function ShipmentsSection() {
     shipmentEvidenceUploadingId,
     copyClientShipmentHistoryLink,
     sendShipmentWhatsApp,
+    sentShipmentWhatsAppIds,
     sendingShipmentWhatsAppId,
     copiedClientShareLinks,
     deleteShipment,
@@ -1183,6 +1186,8 @@ const ShipmentsSection = V.memo(function ShipmentsSection() {
               : 'modern-list space-y-2',
             children: shipments.map((shipment) => {
               const isExpanded = isShipmentExpanded(shipment.id);
+              const whatsappSent = sentShipmentWhatsAppIds.has(Number(shipment.id));
+              const whatsappLabel = whatsappSent ? 'WhatsApp enviado · Volver a enviar' : 'Enviar link del envío por WhatsApp';
               const clientBalance = isExpanded ? Number(clientBalances[shipment.client]) || 0 : 0;
               const clientBalanceLoading = isExpanded && clientBalanceLoadingIds.includes(Number(shipment.client));
               const clientBalanceError = isExpanded && clientBalanceErrors[shipment.client];
@@ -1330,13 +1335,14 @@ const ShipmentsSection = V.memo(function ShipmentsSection() {
                               type: 'button',
                               onClick: () => sendShipmentWhatsApp(shipment),
                               disabled: sendingShipmentWhatsAppId !== null,
-                              'aria-label': 'Enviar link del envío por WhatsApp',
-                              title: 'Enviar por WAHA',
+                              'aria-label': whatsappLabel,
+                              title: whatsappLabel,
                               className:
                                 'w-8 h-8 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200 flex items-center justify-center disabled:opacity-60',
                               children: c.jsx('span', {
                                 className: `material-symbols-outlined text-[16px] ${sendingShipmentWhatsAppId === shipment.id ? 'animate-spin' : ''}`,
-                                children: sendingShipmentWhatsAppId === shipment.id ? 'progress_activity' : 'send',
+                                'aria-hidden': true,
+                                children: sendingShipmentWhatsAppId === shipment.id ? 'progress_activity' : whatsappSent ? 'done' : 'send',
                               }),
                             }),
                             c.jsx('button', {
