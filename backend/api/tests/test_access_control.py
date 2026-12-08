@@ -303,3 +303,26 @@ class MediaAndSettingsTests(TestCase):
     def test_cross_site_pages_get_no_cors_permission(self):
         response = self.client.get('/api/public/stock-catalog/status/', HTTP_ORIGIN='https://evil.example')
         self.assertNotIn('Access-Control-Allow-Origin', response.headers)
+
+
+class RealtimeUpdatesRequireLoginTests(TestCase):
+    def connect(self, query=''):
+        from asgiref.sync import async_to_sync
+        from channels.testing import WebsocketCommunicator
+
+        from backend.asgi import application
+
+        async def attempt():
+            communicator = WebsocketCommunicator(application, f'/ws/updates/{query}')
+            connected, _ = await communicator.connect()
+            if connected:
+                await communicator.disconnect()
+            return connected
+
+        return async_to_sync(attempt)()
+
+    def test_anonymous_socket_is_refused_and_signed_in_socket_connects(self):
+        user = make_user('socket-user', 'AV')
+        self.assertFalse(self.connect())
+        self.assertFalse(self.connect('?token=not-a-token'))
+        self.assertTrue(self.connect(f'?token={AccessToken.for_user(user)}'))

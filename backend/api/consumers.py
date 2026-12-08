@@ -12,6 +12,11 @@ class UpdatesConsumer(AsyncWebsocketConsumer):
     group_name = 'updates'
 
     async def connect(self):
+        user = self.scope.get('user')
+        if user is None or not user.is_authenticated:
+            # Only signed-in staff receive change notices.
+            await self.close(code=4401)
+            return
         try:
             await self.channel_layer.group_add(self.group_name, self.channel_name)
         except Exception as exc:
