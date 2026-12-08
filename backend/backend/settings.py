@@ -117,8 +117,25 @@ def build_channel_layers():
     )
 
 
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-testkey')
-DEBUG = env_bool('DJANGO_DEBUG', True)
+DEBUG = env_bool('DJANGO_DEBUG', False)
+
+
+def build_secret_key():
+    # The key signs every login session, so it must be private to each installation.
+    # Values that were ever published as examples are rejected.
+    key = os.getenv('DJANGO_SECRET_KEY', '').strip()
+    if len(key) >= 32 and not key.startswith('django-insecure-'):
+        return key
+    if DEBUG:
+        from django.core.management.utils import get_random_secret_key
+
+        return get_random_secret_key()
+    raise ImproperlyConfigured(
+        'DJANGO_SECRET_KEY must be set to a private random value of at least 32 characters.'
+    )
+
+
+SECRET_KEY = build_secret_key()
 
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', ['*'])
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', [])
@@ -191,15 +208,23 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-CORS_ALLOW_ALL_ORIGINS = env_bool('CORS_ALLOW_ALL_ORIGINS', True)
+# The frontend is served from the same origin as the API, so no other site needs access.
+CORS_ALLOW_ALL_ORIGINS = env_bool('CORS_ALLOW_ALL_ORIGINS', False)
 if not CORS_ALLOW_ALL_ORIGINS:
     CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', [])
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
-    )
+    ),
+    # Every endpoint requires login unless the view explicitly declares AllowAny.
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
 }
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
@@ -207,6 +232,16 @@ SIMPLE_JWT = {
 }
 
 CHANNEL_LAYERS = build_channel_layers()
+
+# With debug off Django stops printing errors by default; keep them in the container log.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler'},
+    },
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+}
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 52428800
 DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800

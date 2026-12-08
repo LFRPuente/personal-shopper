@@ -1,8 +1,8 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.static import serve
 
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 
 urlpatterns = [
@@ -10,6 +10,15 @@ urlpatterns = [
     path('api/', include('api.urls')),
 ]
 
+
+
+def serve_media(request, path):
+    # Photos and evidence keep the same public addresses as before; this route no
+    # longer depends on DEBUG, so debug mode can stay off in production.
+    return serve(request, path, document_root=settings.MEDIA_ROOT, show_indexes=False)
+
+
+urlpatterns += [re_path(r'^media/(?P<path>.*)$', serve_media)]
+
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += staticfiles_urlpatterns()

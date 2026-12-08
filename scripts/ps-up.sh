@@ -14,6 +14,11 @@ if [ -z "${DOCKER_BIN:-}" ] || [ ! -x "$DOCKER_BIN" ]; then
   exit 1
 fi
 
+if ! grep -Eq '^DJANGO_SECRET_KEY=.{32,}' "$ROOT_DIR/.env" 2>/dev/null; then
+  echo "Missing a private DJANGO_SECRET_KEY (32+ characters) in $ROOT_DIR/.env; nothing was changed."
+  exit 1
+fi
+
 cd "$ROOT_DIR"
 if ! git diff --quiet HEAD --; then
   echo "Commit tracked changes before deploying so the build matches its Git commit."

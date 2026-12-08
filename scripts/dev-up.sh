@@ -16,6 +16,11 @@ if [ ! -f "$ROOT_DIR/$ENV_FILE" ]; then
   exit 1
 fi
 
+if ! grep -Eq '^DJANGO_SECRET_KEY=.{32,}' "$ROOT_DIR/$ENV_FILE"; then
+  echo "Missing a private DJANGO_SECRET_KEY (32+ characters) in $ROOT_DIR/$ENV_FILE; nothing was changed."
+  exit 1
+fi
+
 if [ -z "${DOCKER_BIN:-}" ] || [ ! -x "$DOCKER_BIN" ]; then
   echo "Docker binary not found."
   echo "Set DOCKER_BIN or ensure docker is installed."

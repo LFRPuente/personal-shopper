@@ -1,5 +1,5 @@
 from rest_framework import viewsets, status, serializers
-from rest_framework.decorators import action, api_view, parser_classes, permission_classes
+from rest_framework.decorators import action, api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -50,6 +50,7 @@ from .models import (
     StockCatalogProduct,
     StockCatalogOrder,
 )
+from .throttling import PublicOrderThrottle
 from .serializers import (
     ClientSerializer,
     ClientListSerializer,
@@ -60,6 +61,7 @@ from .serializers import (
     MissionListSerializer,
     MissionDetailSerializer,
     UserSerializer,
+    UserDirectorySerializer,
     StoreSerializer,
     StoreRecommendationSerializer,
     ShippingCarrierRecommendationSerializer,
@@ -567,13 +569,25 @@ def attach_products_to_shipment(shipment, products):
     if update_fields:
         shipment.save(update_fields=update_fields)
 
+def user_is_admin(user):
+    try:
+        return str(user.userprofile.role or '').upper() == 'BOTH'
+    except Exception:
+        return False
+
+
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def register_user(request):
     """
-    Endpoint para registrar usuarios desde el front.
+    Alta de usuarios desde Administracion. Solo un usuario con rol BOTH puede crear cuentas.
     Espera username, password, email y role (AV, PS, BOTH).
     """
+    if not user_is_admin(request.user):
+        return Response(
+            {'error': 'No tienes permiso para crear usuarios.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
     data = request.data
     username = data.get('username')
     password = data.get('password')
@@ -588,17 +602,21 @@ def register_user(request):
         
     if User.objects.filter(username=username).exists():
         return Response({'error': 'Username already exists'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
+    role = str(role or 'AV').strip().upper()
+    if role not in {'AV', 'PS', 'BOTH'}:
+        return Response({'error': 'Invalid role.'}, status=status.HTTP_400_BAD_REQUEST)
+
     user = User.objects.create_user(username=username, email=email, password=password)
     UserProfile.objects.create(
         user=user,
-        role=str(role or 'AV').strip().upper(),
+        role=role,
         display_name=str(display_name or '').strip(),
         phone_country_code=f"+{normalize_digits(phone_country_code)[:4] or '52'}",
         phone=''.join(ch for ch in str(phone or '') if ch.isdigit()),
     )
 
-    return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+    return Response(UserDirectorySerializer(user).data, status=status.HTTP_201_CREATED)
 
 @api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
@@ -631,6 +649,11 @@ def me(request):
         waha_api_url = request.data.get('waha_api_url')
         if waha_api_url is not None:
             normalized_waha_api_url = str(waha_api_url).strip()
+            if profile.waha_api_url != normalized_waha_api_url and not user_is_admin(request.user):
+                return Response(
+                    {'error': 'Solo un administrador puede cambiar la URL de WAHA.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             if normalized_waha_api_url and not normalized_waha_api_url.lower().startswith(('http://', 'https://')):
                 return Response(
                     {'error': 'WAHA API URL must start with http:// or https://.'},
@@ -949,7 +972,7 @@ def send_waha_text(request):
 @permission_classes([IsAuthenticated])
 def list_users(request):
     queryset = User.objects.select_related('userprofile').order_by('username')
-    serializer = UserSerializer(queryset, many=True)
+    serializer = UserDirectorySerializer(queryset, many=True)
     return Response(serializer.data)
 
 
@@ -957,11 +980,8 @@ def list_users(request):
 @permission_classes([IsAuthenticated])
 def user_detail(request, user_id):
     target_user = get_object_or_404(User.objects.select_related('userprofile'), id=user_id)
-    try:
-        current_role = str(request.user.userprofile.role or 'AV').upper()
-    except Exception:
-        current_role = 'AV'
-    if current_role != 'BOTH' and request.user.id != target_user.id:
+    is_admin = user_is_admin(request.user)
+    if not is_admin and request.user.id != target_user.id:
         return Response(
             {'error': 'No tienes permiso para editar otros usuarios.'},
             status=status.HTTP_403_FORBIDDEN,
@@ -974,12 +994,19 @@ def user_detail(request, user_id):
             )
         target_user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+    # El propio usuario recibe su perfil completo (la pantalla lo usa para WhatsApp);
+    # de los demas solo se entrega el directorio sin configuracion privada.
+    response_serializer = UserSerializer if request.user.id == target_user.id else UserDirectorySerializer
     if request.method == 'GET':
-        return Response(UserSerializer(target_user).data)
-    serializer = UserManageSerializer(target_user, data=request.data, partial=True)
+        return Response(response_serializer(target_user).data)
+    data = request.data
+    if not is_admin:
+        # Un usuario sin rol de administrador no puede cambiar su propio rol ni reactivarse.
+        data = {key: value for key, value in request.data.items() if key not in {'role', 'is_active'}}
+    serializer = UserManageSerializer(target_user, data=data, partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
-    return Response(UserSerializer(target_user).data)
+    return Response(response_serializer(target_user).data)
 
 
 def touch_store_recommendation(user, store):
@@ -2098,6 +2125,7 @@ class ProductItemViewSet(viewsets.ModelViewSet):
     """
     queryset = ProductItem.objects.all()
     serializer_class = ProductItemSerializer
+    permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = ['client', 'status', 'receipt']
 
@@ -2227,6 +2255,7 @@ def public_stock_catalog_status(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([PublicOrderThrottle])
 def public_stock_catalog_order(request):
     state = get_public_stock_catalog_state()
     if not state['enabled']:
@@ -2342,6 +2371,7 @@ class ReceiptViewSet(viewsets.ModelViewSet):
     """
     queryset = Receipt.objects.all()
     serializer_class = ReceiptSerializer
+    permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def perform_create(self, serializer):
@@ -2359,6 +2389,7 @@ class ReceiptViewSet(viewsets.ModelViewSet):
         broadcast_update('receipts', action='deleted', object_id=receipt_id)
 
 @api_view(['POST'])
+@permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
 def scan_receipt(request):
     """

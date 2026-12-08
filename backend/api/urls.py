@@ -51,8 +51,15 @@ router.register(r'review-alternatives', ReviewAlternativeViewSet, basename='revi
 
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from .throttling import LoginThrottle, LoginUsernameThrottle
+
+
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    throttle_classes = [LoginThrottle, LoginUsernameThrottle]
+
+
 urlpatterns = [
-    path('token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('token/', ThrottledTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('auth/register/', register_user, name='register'),
     path('auth/me/', me, name='me'),

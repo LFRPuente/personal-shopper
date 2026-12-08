@@ -9,10 +9,23 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Refuerzo de seguridad (2026-12-08)
+
+- Auditoría y correcciones hechas por Claude a petición del usuario, sin cambios en cálculos, flujos de negocio, modelos ni migraciones (`makemigrations --check` limpio).
+- Acceso: toda la API exige sesión salvo las vistas públicas que lo declaran (enlaces de clienta, catálogo público, login). Productos, tickets y escaneo de ticket quedaron detrás de sesión. Crear usuarios requiere un administrador (rol BOTH) con sesión; los roles se validan y un usuario sin ese rol no puede cambiar el suyo. El listado de usuarios ya no entrega la configuración de WhatsApp de otros; el perfil propio sí la conserva. Solo un administrador cambia la URL de WAHA.
+- Configuración: `DJANGO_SECRET_KEY` es obligatoria, privada y de 32+ caracteres; los scripts `dev-up.sh` y `ps-up.sh` se detienen sin cambiar nada si falta en el archivo de entorno. `DJANGO_DEBUG` y CORS abierto quedan apagados por defecto. Las fotos y evidencias conservan sus mismas direcciones, ahora servidas por una ruta propia que no depende de DEBUG. `.env` y `dev.env` se ignoran en Git.
+- Límites: intentos de login y pedidos del catálogo público tienen tope por conexión (`backend/api/throttling.py`), con margen amplio para una oficina que comparte IP.
+- nginx: cabeceras `nosniff`, `X-Frame-Options`, `Referrer-Policy` y una política que impide ejecutar como página un archivo subido.
+- Pruebas: `backend/api/tests/test_access_control.py` (26 nuevas). Total 45 Django y 14 Node en verde contra un Postgres desechable y aislado; no se usaron las bases de Dev ni PS.
+- Al desplegar se cierra una vez la sesión de los usuarios por el cambio de clave; los enlaces compartidos siguen funcionando.
+- Pendiente del usuario: autorizar PS (requiere agregar la clave nueva y `DJANGO_DEBUG=false` al `.env` de PS antes de `ps-up.sh`), decidir si la marca de WhatsApp enviada sube junta, y después publicar en GitHub. No publicar en GitHub antes de corregir PS. Otros pendientes que requieren su decisión están en MemPalace (`docker/personal_shopper`, 2026-12-08).
+
 ### Marca de WhatsApp en Envíos (2026-11-30)
 
 - Tras confirmación positiva de WAHA, el botón del envío muestra una palomita y la etiqueta «WhatsApp enviado · Volver a enviar». Se conserva el borrador al volver a pulsarlo. Cancelación, error y falta de confirmación no marcan el envío. El recordatorio de bodega no escribe esta marca.
 - La marca se guarda por ID de envío en el almacenamiento local del navegador. Permanece al recargar y se comparte entre pestañas del mismo sitio en ese navegador. No representa confirmación de lectura o entrega y no se replica a otros dispositivos. Sin migraciones. Ajuste para revisar en Dev.
+
+- Cierre en Dev: HEAD y frontend Dev en `9dee7b6`, PS y origin/main en `ff2fcec`. Build y Chromium con WAHA interceptado verificaron cancelar, error HTTP, respuesta sin confirmación, éxito, recarga y reapertura del borrador. Revisión visual móvil/escritorio. Dev sigue activo para revisión. La escritura en MemPalace quedó pendiente porque otro proceso de indexación mantiene ocupado el palacio.
 
 ### Último cierre operativo verificado: 2026-11-24
 

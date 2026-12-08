@@ -130,6 +130,12 @@ class UserManageSerializer(serializers.ModelSerializer):
             'phone',
         ]
 
+    def validate_role(self, value):
+        role = str(value or 'AV').strip().upper()
+        if role not in {'AV', 'PS', 'BOTH'}:
+            raise serializers.ValidationError('Invalid role.')
+        return role
+
     def validate_phone_country_code(self, value):
         raw_value = str(value or '').strip()
         digits = ''.join(ch for ch in raw_value if ch.isdigit())
@@ -188,6 +194,24 @@ class UserSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         user = User.objects.create_user(**validated_data)
         return user
+
+class UserDirectoryProfileSerializer(UserProfileSerializer):
+    """Perfil visible para otros usuarios: sin la configuracion privada de WhatsApp."""
+
+    class Meta(UserProfileSerializer.Meta):
+        fields = [
+            field for field in UserProfileSerializer.Meta.fields
+            if field not in {'waha_api_url', 'waha_api_key', 'waha_session'}
+        ]
+
+
+class UserDirectorySerializer(serializers.ModelSerializer):
+    profile = UserDirectoryProfileSerializer(source='userprofile', read_only=True)
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'email', 'profile']
+
 
 class ClientSerializer(serializers.ModelSerializer):
     products = serializers.SerializerMethodField()
