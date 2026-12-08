@@ -17,6 +17,7 @@ This file is the current project context and working agreement. Recent dated not
 - Límites: intentos de login y pedidos del catálogo público tienen tope por conexión (`backend/api/throttling.py`), con margen amplio para una oficina que comparte IP.
 - nginx: cabeceras `nosniff`, `X-Frame-Options`, `Referrer-Policy` y una política que impide ejecutar como página un archivo subido.
 - Pruebas: `backend/api/tests/test_access_control.py` (26 nuevas). Total 45 Django y 14 Node en verde contra un Postgres desechable y aislado; no se usaron las bases de Dev ni PS.
+- Lección operativa: para un Postgres de pruebas desechable crear la red de Docker con subred explícita (por ejemplo `172.16.199.0/24`). El 2026-12-08 una red creada sin subred tomó `192.168.0.0/20`, chocó con la LAN `192.168.3.x` que usa el proxy y dejó sin respuesta los sitios públicos unos 11 minutos (14:18–14:28) hasta eliminarla.
 - Al desplegar se cierra una vez la sesión de los usuarios por el cambio de clave; los enlaces compartidos siguen funcionando.
 - Pendiente del usuario: autorizar PS (requiere agregar la clave nueva y `DJANGO_DEBUG=false` al `.env` de PS antes de `ps-up.sh`), decidir si la marca de WhatsApp enviada sube junta, y después publicar en GitHub. No publicar en GitHub antes de corregir PS. Otros pendientes que requieren su decisión están en MemPalace (`docker/personal_shopper`, 2026-12-08).
 
