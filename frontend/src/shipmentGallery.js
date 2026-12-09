@@ -12,8 +12,9 @@ export function buildShipmentProductGallery(products, { resolveMedia, getProduct
   return (products || [])
     .filter((product) => product && product.image)
     .map((product) => {
+      // Same date as the product card: the day of the shopping where it was bought.
       const purchaseDate = formatShipmentProductDate(
-        product.purchase_date || product.shopping_date || product.mission_date,
+        product.shopping_date || product.mission_date || product.purchase_date,
       );
       const salePrice = getProductPaymentAmount(product);
       return {

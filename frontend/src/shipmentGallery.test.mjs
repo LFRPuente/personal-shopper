@@ -35,3 +35,11 @@ test('a product without a date still shows its sale price', () => {
   assert.equal(entry.dateLabel, '');
   assert.equal(entry.cornerLabel, '$80.00');
 });
+
+test('the viewer date matches the card: the shopping day wins over the saved purchase date', () => {
+  const shoppingStart = '2026-11-05T18:37:39Z';
+  const [entry] = buildShipmentProductGallery([
+    { id: 9, image: '/media/x.jpg', charged_price: '10', purchase_date: '2026-11-06', shopping_date: shoppingStart },
+  ], helpers);
+  assert.equal(entry.dateLabel, new Date(shoppingStart).toLocaleDateString());
+});

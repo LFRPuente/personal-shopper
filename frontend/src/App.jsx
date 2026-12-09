@@ -1,3 +1,4 @@
+import { localDateValue } from "./localDate.js";
 import ShipmentPackagesSummary from './components/ShipmentPackagesSummary.jsx';
 import {
   V, c, scheduleIdleTask,
@@ -2134,7 +2135,7 @@ function nh() {
           Se.append("client", W.id);
           Se.append("name", N.name);
           Se.append("status", N.status);
-          Se.append("purchase_date", new Date().toISOString().slice(0, 10));
+          Se.append("purchase_date", localDateValue());
           N.shopping !== null
             ? Se.append("shopping", String(N.shopping))
             : Number.isInteger(glScopedShoppingId) && glScopedShoppingId > 0
