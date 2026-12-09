@@ -39,54 +39,28 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
     ? fullscreenImage.title
     : 'Imagen ampliada';
 
-  return c.jsx("div", {
+  const closeViewer = () => dismissActiveOverlayRef.current();
+  const roundOnImage = "rounded-full bg-black/55 text-white";
+
+  return c.jsxs("div", {
     className: overlayBackdropClass(
-      "fixed inset-0 z-[130] bg-black/85 flex items-center justify-center p-3 sm:p-4 ui-backdrop",
+      "fixed inset-0 z-[130] bg-black/85 flex items-center justify-center p-3 sm:px-16 sm:py-4 ui-backdrop",
       "fullscreen-image",
     ),
-    onClick: () => dismissActiveOverlayRef.current(),
-    children: c.jsxs("div", {
-      ref: dialogRef,
-      role: "dialog",
-      "aria-modal": true,
-      "aria-labelledby": "fullscreen-image-title",
-      tabIndex: -1,
-      className: overlaySheetClass(
-        "relative flex max-h-[calc(100dvh-2rem)] max-w-[calc(100dvw-1.5rem)] flex-col items-center justify-center ui-sheet sm:max-w-[calc(100dvw-2rem)]",
-        "fullscreen-image",
-      ),
-      onClick: (event) => event.stopPropagation(),
-      children: [
-        c.jsx("h2", {
-          id: "fullscreen-image-title",
-          className: "sr-only",
-          children: imageTitle,
-        }),
-        c.jsxs("div", {
-          className: "absolute -top-11 right-0 flex items-center gap-2",
-          children: [
-            c.jsx("a", {
-              href: getFullscreenImageUrl(fullscreenImage),
-              target: "_blank",
-              rel: "noreferrer",
-              className:
-                "px-3 py-1.5 rounded-full bg-white text-gray-700 text-xs font-bold border border-gray-200 shadow hover:bg-gray-100",
-              children: "Abrir enlace",
-            }),
-            c.jsx("button", {
-              "data-dialog-initial-focus": true,
-              "aria-label": "Cerrar imagen ampliada",
-              onClick: () => dismissActiveOverlayRef.current(),
-              className:
-                "w-9 h-9 rounded-full bg-white text-gray-700 border border-gray-200 flex items-center justify-center shadow",
-              children: c.jsx("span", {
-                className: "material-symbols-outlined",
-                children: "close",
-              }),
-            }),
-          ],
-        }),
-        c.jsxs("div", {
+    onClick: closeViewer,
+    children: [
+      c.jsx("div", {
+        ref: dialogRef,
+        role: "dialog",
+        "aria-modal": true,
+        "aria-labelledby": "fullscreen-image-title",
+        tabIndex: -1,
+        className: overlaySheetClass(
+          "relative flex max-h-[calc(100dvh-1.5rem)] max-w-[calc(100dvw-1.5rem)] flex-col items-center justify-center ui-sheet sm:max-w-[calc(100dvw-8rem)]",
+          "fullscreen-image",
+        ),
+        onClick: (event) => event.stopPropagation(),
+        children: c.jsxs("div", {
           className: "relative min-w-0",
           onTouchStart: (event) => {
             touchStartXRef.current = event.touches && event.touches[0] ? event.touches[0].clientX : null;
@@ -99,41 +73,46 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
             showGalleryStep(endX < startX ? 1 : -1);
           },
           children: [
+            c.jsx("h2", {
+              id: "fullscreen-image-title",
+              className: "sr-only",
+              children: imageTitle,
+            }),
             canBrowse &&
               c.jsxs("span", {
-                className: "pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white/90",
+                className: `pointer-events-none absolute left-2 top-2 z-10 ${roundOnImage} px-2 py-0.5 text-[11px] font-semibold`,
                 children: [galleryIndex + 1, " / ", gallery.length],
               }),
             fullscreenImage.topLabel &&
               c.jsx("span", {
-                className: "pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white/90",
+                className: `pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 whitespace-nowrap ${roundOnImage} px-2.5 py-0.5 text-[11px] font-semibold`,
                 children: fullscreenImage.topLabel,
               }),
-            fullscreenImage.cornerLabel &&
-              c.jsx("span", {
-                className: "pointer-events-none absolute right-2 top-2 z-10 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-0.5 text-[12px] font-bold text-white",
-                children: fullscreenImage.cornerLabel,
-              }),
-            canBrowse &&
-              [
-                { step: -1, icon: "chevron_left", label: "Imagen anterior", side: "left-2" },
-                { step: 1, icon: "chevron_right", label: "Imagen siguiente", side: "right-2" },
-              ].map((arrow) =>
-                c.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    "aria-label": arrow.label,
-                    onClick: (event) => {
-                      event.stopPropagation();
-                      showGalleryStep(arrow.step);
-                    },
-                    className: `absolute ${arrow.side} top-1/2 z-10 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 text-white border border-white/25 flex items-center justify-center shadow-lg backdrop-blur-sm hover:bg-black/65`,
-                    children: c.jsx("span", { className: "material-symbols-outlined text-[26px]", children: arrow.icon }),
+            c.jsxs("div", {
+              className: "absolute right-2 top-2 z-20 flex items-center gap-1.5",
+              children: [
+                fullscreenImage.cornerLabel &&
+                  c.jsx("span", {
+                    className: `pointer-events-none whitespace-nowrap ${roundOnImage} px-2.5 py-0.5 text-[12px] font-bold`,
+                    children: fullscreenImage.cornerLabel,
+                  }),
+                c.jsx("button", {
+                  type: "button",
+                  "data-dialog-initial-focus": true,
+                  "aria-label": "Cerrar imagen ampliada (Esc)",
+                  title: "Cerrar (Esc)",
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    closeViewer();
                   },
-                  arrow.icon,
-                ),
-              ),
+                  className: `w-7 h-7 ${roundOnImage} border border-white/30 flex items-center justify-center shadow hover:bg-black/75`,
+                  children: c.jsx("span", {
+                    className: "material-symbols-outlined text-[18px]",
+                    children: "close",
+                  }),
+                }),
+              ],
+            }),
             c.jsx("img", {
               key: getFullscreenImageUrl(fullscreenImage),
               src: getFullscreenImageUrl(fullscreenImage),
@@ -141,7 +120,7 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               role: isCopyable ? 'button' : undefined,
               tabIndex: isCopyable ? 0 : undefined,
               "aria-label": isCopyable ? `${imageTitle}. Presiona Enter para copiarla.` : undefined,
-              className: `block max-h-[calc(100dvh-5.5rem)] max-w-[calc(100dvw-1.5rem)] object-contain rounded-xl bg-black sm:max-w-[calc(100dvw-2rem)] ${typeof fullscreenImage == "object" && fullscreenImage && fullscreenImage.copyOnClick ? "cursor-copy" : ""}`,
+              className: `block max-h-[calc(100dvh-1.5rem)] max-w-[calc(100dvw-1.5rem)] object-contain rounded-xl bg-black sm:max-w-[calc(100dvw-8rem)] ${isCopyable ? "cursor-copy" : ""}`,
               onClick: () => handleFullscreenImageCopy(),
               onKeyDown: (event) => {
                 if (!isCopyable || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -158,7 +137,7 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               c.jsxs("div", {
                 className: "pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-slate-950/92 px-3 py-2 text-left text-white shadow-lg",
                 children: [
-                c.jsx("p", {
+                  c.jsx("p", {
                     className: "truncate text-sm font-bold",
                     children: fullscreenImage.title,
                   }),
@@ -172,15 +151,29 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               }),
           ],
         }),
-        typeof fullscreenImage == "object" &&
-          fullscreenImage &&
-          fullscreenImage.copyOnClick &&
-          c.jsx("p", {
-            className: "mt-3 text-center text-xs font-medium text-white/80",
-            children: "Toca la imagen para copiarla.",
-          }),
-      ],
-    }),
+      }),
+      // Arrows sit at the sides of the screen, outside the photo.
+      canBrowse &&
+        [
+          { step: -1, icon: "chevron_left", label: "Imagen anterior", side: "left-1 sm:left-4" },
+          { step: 1, icon: "chevron_right", label: "Imagen siguiente", side: "right-1 sm:right-4" },
+        ].map((arrow) =>
+          c.jsx(
+            "button",
+            {
+              type: "button",
+              "aria-label": arrow.label,
+              onClick: (event) => {
+                event.stopPropagation();
+                showGalleryStep(arrow.step);
+              },
+              className: `absolute ${arrow.side} top-1/2 z-[131] -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 text-white border border-white/30 flex items-center justify-center shadow-lg backdrop-blur-sm hover:bg-white/30`,
+              children: c.jsx("span", { className: "material-symbols-outlined text-[28px]", children: arrow.icon }),
+            },
+            arrow.icon,
+          ),
+        ),
+    ],
   });
 });
 
