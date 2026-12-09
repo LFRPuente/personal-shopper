@@ -6461,13 +6461,13 @@ function nh() {
                           ],
                         }),
                         c.jsx("div", {
-                          className: "public-client-history-pending-products grid grid-cols-3 gap-1.5 justify-items-center",
+                          className: "public-client-history-pending-products grid grid-cols-2 gap-2 justify-items-stretch",
                           children: publicPendingShipmentProducts.map((o) =>
                             c.jsxs(
                               "div",
                               {
                                 className:
-                                  "relative w-full max-w-[128px] sm:max-w-[138px] overflow-hidden rounded-2xl border border-amber-200 dark:border-amber-900 bg-slate-100 dark:bg-slate-900 aspect-[1.18]",
+                                  "relative w-full overflow-hidden rounded-2xl border border-[#E8D9B5] dark:border-[#5A4A2A] bg-slate-100 dark:bg-slate-900 aspect-square",
                                 children: [
                                   o.image
                                     ? c.jsx("img", {
