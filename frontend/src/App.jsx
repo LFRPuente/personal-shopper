@@ -6331,24 +6331,11 @@ function nh() {
                         c.jsxs("div", {
                           className: "space-y-2 pt-2",
                           children: [
-                            c.jsxs("div", {
-                              className:
-                                "flex items-center justify-between gap-2",
-                              children: [
-                                c.jsx("p", {
-                                  className:
-                                    "text-xs font-semibold text-text-sub",
-                                  children: "Productos",
-                                }),
-                                c.jsxs("span", {
-                                  className: "text-[10px] text-text-sub",
-                                  children: [
-                                    (publicSelectedShipment.products_detail || [])
-                                      .length,
-                                    " items",
-                                  ],
-                                }),
-                              ],
+                            c.jsx("p", {
+                              className: "text-xs font-semibold text-text-sub",
+                              children: `${(publicSelectedShipment.products_detail || []).length} ${
+                                (publicSelectedShipment.products_detail || []).length === 1 ? "Producto" : "Productos"
+                              }`,
                             }),
                             c.jsx("div", {
                               className: "public-client-history-products grid grid-cols-2 gap-2",
