@@ -30,6 +30,9 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    # Safety cap so the app can never take memory from the other services on this server
+    # (normal use is about 350 MB; restarts on its own if it ever goes over).
+    mem_limit: ${BACKEND_MEM_LIMIT:-1g}
     depends_on:
       postgres:
         condition: service_healthy
