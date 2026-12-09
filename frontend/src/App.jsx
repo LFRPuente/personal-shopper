@@ -6266,8 +6266,8 @@ function nh() {
                           children: [
                             c.jsx("p", {
                               className:
-                                "text-[10px] font-bold uppercase text-text-sub",
-                              children: "Direccion de envio",
+                                "text-xs font-semibold text-text-sub",
+                              children: "Dirección de envío",
                             }),
                             c.jsx("p", {
                               className:
@@ -6283,8 +6283,8 @@ function nh() {
                           children: [
                             c.jsx("p", {
                               className:
-                                "text-[10px] font-bold uppercase text-violet-700 dark:text-violet-300",
-                              children: "Evidencia del envio",
+                                "text-xs font-semibold text-violet-700 dark:text-violet-300",
+                              children: "Evidencia del envío",
                             }),
                             c.jsx("div", {
                               className: "public-client-history-evidence grid grid-cols-2 gap-2",
@@ -6337,7 +6337,7 @@ function nh() {
                               children: [
                                 c.jsx("p", {
                                   className:
-                                    "text-[11px] font-bold uppercase tracking-wide text-text-sub",
+                                    "text-xs font-semibold text-text-sub",
                                   children: "Productos",
                                 }),
                                 c.jsxs("span", {
@@ -6650,7 +6650,7 @@ function nh() {
                                             children: [
                                               c.jsx("span", {
                                                 className:
-                                                  "text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300",
+                                                  "text-[11px] font-semibold text-sky-700 dark:text-sky-300",
                                                 children: getShipmentStatusLabel(o.status),
                                               }),
                                               c.jsx("span", {
