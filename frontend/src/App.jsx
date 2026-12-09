@@ -6445,7 +6445,7 @@ function nh() {
                                     }),
                                     c.jsx("p", {
                                       className: "mt-0.5 text-xs text-[#7A6230] dark:text-[#D8C08A]",
-                                      children: "Están en bodega. Aún no van en un envío.",
+                                      children: "Están en bodega.",
                                     }),
                                   ],
                                 }),
