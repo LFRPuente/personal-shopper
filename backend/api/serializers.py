@@ -394,9 +394,14 @@ class ProductItemSerializer(serializers.ModelSerializer):
 class ProductItemNestedSerializer(ProductItemSerializer):
     def get_shipment(self, obj):
         shipment = get_latest_related_shipment(obj)
-        if shipment:
-            return ShipmentNestedSummarySerializer(shipment, context=self.context).data
-        return None
+        if not shipment:
+            return None
+        # Many products share a shipment: build its summary once per response.
+        cache = self.context.setdefault('_shipment_summary_cache', {}) if isinstance(self.context, dict) else {}
+        key = (shipment.pk, shipment.updated_at)
+        if key not in cache:
+            cache[key] = ShipmentNestedSummarySerializer(shipment, context=self.context).data
+        return dict(cache[key])
 
 
 class ClientListSerializer(serializers.ModelSerializer):

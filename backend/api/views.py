@@ -301,7 +301,9 @@ def get_shipment_summary_queryset():
 
 def get_product_nested_queryset():
     return (
-        ProductItem.objects.select_related('client', 'mission', 'store', 'payer', 'shipment')
+        ProductItem.objects.select_related(
+            'client', 'mission', 'store', 'payer', 'shipment', 'shipment__client', 'shipment__mission',
+        )
         .prefetch_related(Prefetch('shipments', queryset=get_shipment_summary_queryset()))
         .order_by('-created_at', '-id')
     )
@@ -1621,7 +1623,7 @@ class MissionViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = (
-            Mission.objects.select_related('store', 'payer')
+            Mission.objects.select_related('store', 'payer', 'shopper')
             .prefetch_related(
                 'clients',
                 Prefetch('products', queryset=get_product_nested_queryset()),
