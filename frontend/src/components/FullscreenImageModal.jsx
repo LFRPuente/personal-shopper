@@ -104,6 +104,16 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
                 className: "pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white/90",
                 children: [galleryIndex + 1, " / ", gallery.length],
               }),
+            fullscreenImage.topLabel &&
+              c.jsx("span", {
+                className: "pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white/90",
+                children: fullscreenImage.topLabel,
+              }),
+            fullscreenImage.cornerLabel &&
+              c.jsx("span", {
+                className: "pointer-events-none absolute right-2 top-2 z-10 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-0.5 text-[12px] font-bold text-white",
+                children: fullscreenImage.cornerLabel,
+              }),
             canBrowse &&
               [
                 { step: -1, icon: "chevron_left", label: "Imagen anterior", side: "left-2" },

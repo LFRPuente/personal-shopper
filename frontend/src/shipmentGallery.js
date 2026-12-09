@@ -20,10 +20,8 @@ export function buildShipmentProductGallery(products, { resolveMedia, getProduct
         productId: product.id,
         url: resolveMedia(product.image),
         title: product.name || 'Producto',
-        details: [
-          purchaseDate ? `Compra: ${purchaseDate}` : '',
-          Number.isFinite(salePrice) ? `Venta: $${formatAmount(salePrice)}` : '',
-        ].filter(Boolean),
+        topLabel: purchaseDate,
+        cornerLabel: Number.isFinite(salePrice) ? `$${formatAmount(salePrice)}` : '',
       };
     });
 }

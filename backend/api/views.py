@@ -144,6 +144,45 @@ def get_shopping_data_value(request):
     return request.data.get('shopping', request.data.get('mission'))
 
 
+# Public client links carry what the client page shows (sale prices, photos, tracking),
+# never purchase costs or who on the team paid.
+PUBLIC_HIDDEN_SHIPMENT_FIELDS = ('guide_price', 'insurance_price', 'created_by')
+PUBLIC_HIDDEN_PRODUCT_FIELDS = ('payer', 'payer_username')
+
+
+def public_product_payload(product):
+    data = dict(product)
+    for key in PUBLIC_HIDDEN_PRODUCT_FIELDS:
+        data.pop(key, None)
+    # The page shows the store price only when there is no sale price.
+    if data.get('charged_price') not in (None, ''):
+        data.pop('real_price', None)
+    if isinstance(data.get('shipment'), dict):
+        data['shipment'] = public_shipment_payload(data['shipment'])
+    return data
+
+
+def public_shipment_payload(shipment):
+    data = dict(shipment)
+    for key in PUBLIC_HIDDEN_SHIPMENT_FIELDS:
+        data.pop(key, None)
+    if isinstance(data.get('second_package'), dict):
+        data['second_package'] = {
+            key: value for key, value in data['second_package'].items()
+            if key not in PUBLIC_HIDDEN_SHIPMENT_FIELDS
+        }
+    if isinstance(data.get('products_detail'), list):
+        data['products_detail'] = [public_product_payload(item) for item in data['products_detail']]
+    return data
+
+
+def public_receipt_payload(receipt):
+    data = dict(receipt)
+    data.pop('total_real_price', None)
+    data.pop('total_charged_price', None)
+    return data
+
+
 def hash_share_token(raw_token):
     return hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
 
@@ -1346,9 +1385,9 @@ def public_client_mission_share_view(request, token):
         {
             'share_type': 'client_history',
             'client_name': share_link.client.name,
-            'products': serializer.data,
+            'products': [public_product_payload(item) for item in serializer.data],
             'receipts': [],
-            'shipments': shipment_serializer.data,
+            'shipments': [public_shipment_payload(item) for item in shipment_serializer.data],
             'client_credit': calculate_client_credit_total(share_link.client),
             'client_balance': calculate_client_share_balance_total(share_link.client),
             'total': total,
@@ -1452,7 +1491,7 @@ def public_client_build_shipment_view(request, token):
     return Response(
         {
             'message': 'Shipment created successfully.',
-            'shipment': ShipmentSerializer(shipment, context={'request': request}).data,
+            'shipment': public_shipment_payload(ShipmentSerializer(shipment, context={'request': request}).data),
         },
         status=status.HTTP_201_CREATED,
     )
@@ -1507,9 +1546,9 @@ def public_shipment_share_view(request, token):
         {
             'share_type': 'shipment_history',
             'client_name': shipment.client.name,
-            'products': serializer.data,
-            'receipts': receipt_serializer.data,
-            'shipments': shipment_serializer.data,
+            'products': [public_product_payload(item) for item in serializer.data],
+            'receipts': [public_receipt_payload(item) for item in receipt_serializer.data],
+            'shipments': [public_shipment_payload(item) for item in shipment_serializer.data],
             'focus_shipment_id': shipment.id,
             'client_credit': calculate_client_credit_total(shipment.client),
             'total': total,
