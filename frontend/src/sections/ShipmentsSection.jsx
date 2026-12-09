@@ -1,4 +1,5 @@
 import ShipmentInternalComment from '../components/ShipmentInternalComment.jsx';
+import { buildShipmentProductGallery } from '../shipmentGallery.js';
 import {
   V,
   c,
@@ -133,6 +134,7 @@ const DEFAULT_CONTEXT = {
 };
 
 const SHIPMENT_PRODUCT_PREVIEW_LIMIT = 6;
+
 const SHIPMENT_EVIDENCE_PREVIEW_LIMIT = 6;
 
 function ShipmentProductsGrid({
@@ -290,17 +292,18 @@ function ShipmentProductsGrid({
                               'w-full aspect-[4/5] object-cover cursor-zoom-in rounded-t-xl',
                             onClick: (event) => {
                               event.stopPropagation();
+                              const gallery = buildShipmentProductGallery(selectedProducts, {
+                                resolveMedia,
+                                getProductPaymentAmount,
+                                formatAmount,
+                              });
+                              const index = Math.max(0, gallery.findIndex((entry) => entry.productId === product.id));
                               setFullscreenImage({
-                                url: resolveMedia(product.image),
+                                ...gallery[index],
                                 copyOnClick: true,
                                 copyMessage: 'Imagen copiada.',
-                                title: product.name || 'Producto',
-                                details: [
-                                  product.shopping_name || product.mission_name || product.store_name || 'Sin shopping',
-                                  product.shopping_date || product.mission_date
-                                    ? new Date(product.shopping_date || product.mission_date).toLocaleDateString()
-                                    : '',
-                                ].filter(Boolean),
+                                gallery,
+                                index,
                               });
                             },
                             title: 'Abrir imagen',

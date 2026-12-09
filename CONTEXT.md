@@ -9,6 +9,11 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Visor de fotos en Envíos y Django 5.2 (2026-12-08)
+
+- Pedido del usuario: al abrir en grande la foto de un producto de un envío, flechas a los lados para pasar solo entre las fotos de ese envío, y abajo, discreto pero visible, fecha de compra y precio de venta. `shipmentGallery.js` arma la galería (fecha `purchase_date`, si falta la del shopping; venta con `getProductPaymentAmount`, el mismo monto de la tarjeta). `FullscreenImageModal` muestra flechas, contador, teclado ←/→ y deslizar en celular solo si la imagen trae galería; las demás imágenes no cambian. Copiar y «Abrir enlace» siguen a la foto actual.
+- Django 5.1.6 → 5.2.20 LTS (DRF 3.16.1, simplejwt 5.5.1, cors-headers 4.7.0). Sin migraciones; 46 pruebas Django en verde; en Dev 18/18 consultas de la API idénticas antes/después, login, enlaces públicos, fotos y WebSocket OK. Imagen previa: `personal-shopper-dev-backend:before-django52-caee924`.
+
 ### Evidencia de envíos y sesión vencida (2026-12-08)
 
 - Síntoma reportado por el usuario (celular): al subir evidencia aparecía un error de sesión y tenía que cerrar todo y volver a entrar. En el proxy hay 401 en `upload-evidence` desde el 2026-11-04 (iPhone y Firefox), con la sesión ya renovada y el resto de la API respondiendo 200.

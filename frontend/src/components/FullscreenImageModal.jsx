@@ -7,9 +7,31 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
   dismissActiveOverlayRef,
   getFullscreenImageUrl,
   handleFullscreenImageCopy,
+  setFullscreenImage,
 }) {
   const dialogRef = V.useRef(null);
+  const touchStartXRef = V.useRef(null);
   useDialogFocus(dialogRef);
+  const gallery = fullscreenImage && Array.isArray(fullscreenImage.gallery) ? fullscreenImage.gallery : [];
+  const galleryIndex = Math.min(Math.max(Number(fullscreenImage && fullscreenImage.index) || 0, 0), Math.max(gallery.length - 1, 0));
+  const canBrowse = gallery.length > 1 && typeof setFullscreenImage === 'function';
+  const showGalleryStep = V.useCallback(
+    (step) => {
+      if (!canBrowse) return;
+      const nextIndex = (galleryIndex + step + gallery.length) % gallery.length;
+      setFullscreenImage((current) => (current ? { ...current, ...gallery[nextIndex], index: nextIndex } : current));
+    },
+    [canBrowse, gallery, galleryIndex, setFullscreenImage],
+  );
+  V.useEffect(() => {
+    if (!canBrowse) return undefined;
+    const browseWithKeys = (event) => {
+      if (event.key === 'ArrowLeft') showGalleryStep(-1);
+      if (event.key === 'ArrowRight') showGalleryStep(1);
+    };
+    window.addEventListener('keydown', browseWithKeys);
+    return () => window.removeEventListener('keydown', browseWithKeys);
+  }, [canBrowse, showGalleryStep]);
   if (!fullscreenImage) return null;
 
   const isCopyable = typeof fullscreenImage === 'object' && fullscreenImage && fullscreenImage.copyOnClick;
@@ -66,8 +88,44 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
         }),
         c.jsxs("div", {
           className: "relative min-w-0",
+          onTouchStart: (event) => {
+            touchStartXRef.current = event.touches && event.touches[0] ? event.touches[0].clientX : null;
+          },
+          onTouchEnd: (event) => {
+            const startX = touchStartXRef.current;
+            touchStartXRef.current = null;
+            const endX = event.changedTouches && event.changedTouches[0] ? event.changedTouches[0].clientX : null;
+            if (startX === null || endX === null || Math.abs(endX - startX) < 45) return;
+            showGalleryStep(endX < startX ? 1 : -1);
+          },
           children: [
+            canBrowse &&
+              c.jsxs("span", {
+                className: "pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white/90",
+                children: [galleryIndex + 1, " / ", gallery.length],
+              }),
+            canBrowse &&
+              [
+                { step: -1, icon: "chevron_left", label: "Imagen anterior", side: "left-2" },
+                { step: 1, icon: "chevron_right", label: "Imagen siguiente", side: "right-2" },
+              ].map((arrow) =>
+                c.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-label": arrow.label,
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      showGalleryStep(arrow.step);
+                    },
+                    className: `absolute ${arrow.side} top-1/2 z-10 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 text-white border border-white/25 flex items-center justify-center shadow-lg backdrop-blur-sm hover:bg-black/65`,
+                    children: c.jsx("span", { className: "material-symbols-outlined text-[26px]", children: arrow.icon }),
+                  },
+                  arrow.icon,
+                ),
+              ),
             c.jsx("img", {
+              key: getFullscreenImageUrl(fullscreenImage),
               src: getFullscreenImageUrl(fullscreenImage),
               alt: imageTitle,
               role: isCopyable ? 'button' : undefined,

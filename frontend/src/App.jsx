@@ -7957,6 +7957,7 @@ function nh() {
           dismissActiveOverlayRef,
           getFullscreenImageUrl,
           handleFullscreenImageCopy,
+          setFullscreenImage,
         }),
       }),
       c.jsx("nav", {
