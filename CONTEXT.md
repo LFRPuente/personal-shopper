@@ -9,6 +9,13 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Diagnóstico de velocidad (2026-12-09) — plan propuesto, sin implementar
+
+- Medido en PS (solo lecturas): tiempo de servidor `clients/` 3.9 s (4.5 MB), `shoppings/` 4.1 s (3.4 MB), `payments/` 0.95 s, `receipts/` 9.6 s (~8,300 consultas, 33 MB) y `products/` 2.0 s (~500 consultas, 41 MB); la app no pide nunca las listas completas de `receipts/` ni `products/`. Cloudflare ya comprime (br).
+- Causa principal: `refreshCoreData` recarga `clients/` + `shoppings/` completos tras cada aviso en tiempo real y tras guardar un pago; el 8-dic hubo 1,352 recargas de cada una (pico 285/h a las 13 h) en un único proceso daphne (1 de 10 núcleos). Abrir la app en Dev: ~5.5 s esperando esas dos listas. Cambiar de menú ya es rápido (datos en memoria).
+- Fotos: productos mediana 270 KB, p90 1.7 MB (900×1600) para tarjetas de ~130 px; tickets ~2.6 MB; sin miniaturas. Cloudflare las guarda 4 h.
+- Plan por fases (Dev primero, medir antes/después, PS con autorización): 1) actualizar solo la clienta/shopping afectados al guardar y juntar avisos en tiempo real; indicador global «Actualizando…»; varios procesos del servidor. 2) listas resumidas de clientas y shoppings con consultas optimizadas; arreglar o cerrar listas de tickets/productos. 3) miniaturas para tarjetas y galerías (archivos nuevos, originales intactos) y fotos servidas por nginx con caché larga. 4) contenedores sin root, alertas de caída/respaldo, dividir `App.jsx` por partes con pruebas.
+
 ### Reportes por día del sistema y respaldo de fotos (2026-12-09)
 
 - Reportes: el rango por defecto (1.º del mes a hoy) y el día de cada envío/shopping/gasto usaban `toISOString()` (UTC); lo creado después de las 18:00 en Matamoros contaba como día siguiente y podía quedar fuera del rango (al usuario ya le pasó). Ahora usan el horario del sistema (`getAppDate`). Prueba nueva en `reportWorkbook.test.mjs`; 35 Node en verde con el dispositivo en Matamoros, UTC y Tokio.
