@@ -7410,20 +7410,26 @@ function nh() {
                 }),
               ],
             }),
-            c.jsx("button", {
-              type: "button",
-              onClick: () => {
-                if (typeof window !== "undefined") {
-                  window.location.reload();
-                }
-              },
-              title: "Refrescar la pagina",
-              className:
-                "shrink-0 h-10 w-10 rounded-full border border-border-light dark:border-border-dark bg-white/90 dark:bg-slate-900/70 text-slate-700 dark:text-slate-100 flex items-center justify-center shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition",
-              children: c.jsx("span", {
-                className: "material-symbols-outlined text-[20px]",
-                children: "refresh",
-              }),
+            c.jsxs("div", {
+              className: "shrink-0 flex items-center gap-2",
+              children: [
+                c.jsx(ApiActivityIndicator, {}),
+                c.jsx("button", {
+                  type: "button",
+                  onClick: () => {
+                    if (typeof window !== "undefined") {
+                      window.location.reload();
+                    }
+                  },
+                  title: "Refrescar la pagina",
+                  className:
+                    "shrink-0 h-10 w-10 rounded-full border border-border-light dark:border-border-dark bg-white/90 dark:bg-slate-900/70 text-slate-700 dark:text-slate-100 flex items-center justify-center shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition",
+                  children: c.jsx("span", {
+                    className: "material-symbols-outlined text-[20px]",
+                    children: "refresh",
+                  }),
+                }),
+              ],
             }),
           ],
         }),
@@ -8008,7 +8014,6 @@ function nh() {
           overlaySheetClass,
         }),
       }),
-      c.jsx(ApiActivityIndicator, {}),
       getFullscreenImageUrl(fullscreenImage) &&
       c.jsx(V.Suspense, {
         fallback: null,

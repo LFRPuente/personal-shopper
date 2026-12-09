@@ -26,17 +26,14 @@ export default function ApiActivityIndicator() {
     };
   }, []);
 
-  return c.jsx('div', {
+  // Sits next to the refresh button: small, grey, and only during waits longer than 0.4 s.
+  return c.jsxs('span', {
     role: 'status',
     'aria-live': 'polite',
-    className: `pointer-events-none fixed left-1/2 top-2 z-[140] -translate-x-1/2 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`,
-    children: visible &&
-      c.jsxs('div', {
-        className: 'flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3 py-1 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm dark:bg-white/90 dark:text-slate-900',
-        children: [
-          c.jsx('span', { className: 'material-symbols-outlined animate-spin text-[14px]', 'aria-hidden': true, children: 'progress_activity' }),
-          'Actualizando…',
-        ],
-      }),
+    className: `pointer-events-none flex items-center gap-1 text-[10px] font-medium text-slate-400 dark:text-slate-500 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`,
+    children: [
+      c.jsx('span', { className: 'material-symbols-outlined animate-spin text-[12px]', 'aria-hidden': true, children: 'progress_activity' }),
+      c.jsx('span', { className: visible ? '' : 'sr-only', children: visible ? 'Actualizando' : '' }),
+    ],
   });
 }
