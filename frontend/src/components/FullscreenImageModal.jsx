@@ -83,11 +83,6 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
                 className: `pointer-events-none absolute left-2 top-2 z-10 ${roundOnImage} px-2 py-0.5 text-[11px] font-semibold`,
                 children: [galleryIndex + 1, " / ", gallery.length],
               }),
-            fullscreenImage.topLabel &&
-              c.jsx("span", {
-                className: `pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 whitespace-nowrap ${roundOnImage} px-2.5 py-0.5 text-[11px] font-semibold`,
-                children: fullscreenImage.topLabel,
-              }),
             c.jsxs("div", {
               className: "absolute right-2 top-2 z-20 flex items-center gap-1.5",
               children: [
@@ -137,9 +132,19 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               c.jsxs("div", {
                 className: "pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-slate-950/92 px-3 py-2 text-left text-white shadow-lg",
                 children: [
-                  c.jsx("p", {
-                    className: "truncate text-sm font-bold",
-                    children: fullscreenImage.title,
+                  c.jsxs("div", {
+                    className: "flex items-baseline justify-between gap-3",
+                    children: [
+                      c.jsx("p", {
+                        className: "min-w-0 truncate text-sm font-bold",
+                        children: fullscreenImage.title,
+                      }),
+                      fullscreenImage.dateLabel &&
+                        c.jsx("p", {
+                          className: "shrink-0 whitespace-nowrap text-sm font-bold",
+                          children: fullscreenImage.dateLabel,
+                        }),
+                    ],
                   }),
                   Array.isArray(fullscreenImage.details) &&
                     fullscreenImage.details.length > 0 &&

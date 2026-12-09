@@ -20,7 +20,7 @@ export function buildShipmentProductGallery(products, { resolveMedia, getProduct
         productId: product.id,
         url: resolveMedia(product.image),
         title: product.name || 'Producto',
-        topLabel: purchaseDate,
+        dateLabel: purchaseDate,
         cornerLabel: Number.isFinite(salePrice) ? `$${formatAmount(salePrice)}` : '',
       };
     });

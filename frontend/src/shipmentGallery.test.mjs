@@ -23,15 +23,15 @@ test('the gallery holds only this shipment products with a photo, in the shown o
   assert.deepEqual(gallery.map((entry) => entry.productId), [1, 3]);
   assert.equal(gallery[0].url, 'https://ps.example/media/products/a.jpg');
   assert.equal(gallery[0].title, 'Bolsa');
-  assert.equal(gallery[0].topLabel, formatShipmentProductDate('2026-11-30'));
+  assert.equal(gallery[0].dateLabel, formatShipmentProductDate('2026-11-30'));
   assert.equal(gallery[0].cornerLabel, '$1200.00');
-  assert.equal(gallery[1].topLabel, formatShipmentProductDate('2026-12-01'));
+  assert.equal(gallery[1].dateLabel, formatShipmentProductDate('2026-12-01'));
   assert.equal(gallery[1].cornerLabel, '$900.00');
 });
 
 test('a product without a date still shows its sale price', () => {
   const [entry] = buildShipmentProductGallery([{ id: 5, image: '/media/x.jpg', charged_price: '80' }], helpers);
   assert.equal(entry.title, 'Producto');
-  assert.equal(entry.topLabel, '');
+  assert.equal(entry.dateLabel, '');
   assert.equal(entry.cornerLabel, '$80.00');
 });
