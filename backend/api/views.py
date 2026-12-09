@@ -147,16 +147,13 @@ def get_shopping_data_value(request):
 # Public client links carry what the client page shows (sale prices, photos, tracking),
 # never purchase costs or who on the team paid.
 PUBLIC_HIDDEN_SHIPMENT_FIELDS = ('guide_price', 'insurance_price', 'created_by')
-PUBLIC_HIDDEN_PRODUCT_FIELDS = ('payer', 'payer_username')
+PUBLIC_HIDDEN_PRODUCT_FIELDS = ('payer', 'payer_username', 'real_price')
 
 
 def public_product_payload(product):
     data = dict(product)
     for key in PUBLIC_HIDDEN_PRODUCT_FIELDS:
         data.pop(key, None)
-    # The page shows the store price only when there is no sale price.
-    if data.get('charged_price') not in (None, ''):
-        data.pop('real_price', None)
     if isinstance(data.get('shipment'), dict):
         data['shipment'] = public_shipment_payload(data['shipment'])
     return data
@@ -1377,10 +1374,7 @@ def public_client_mission_share_view(request, token):
     share_link.save(update_fields=['last_accessed_at'])
     serializer = ClientMissionShareProductSerializer(products, many=True)
     shipment_serializer = ShipmentSerializer(shipments, many=True)
-    total = sum(
-        float(product.charged_price or product.real_price or 0)
-        for product in products
-    )
+    total = sum(float(product.charged_price or 0) for product in products)
     return Response(
         {
             'share_type': 'client_history',
@@ -1538,10 +1532,7 @@ def public_shipment_share_view(request, token):
     serializer = ClientMissionShareProductSerializer(products, many=True)
     receipt_serializer = PublicClientReceiptSerializer(receipts, many=True)
     shipment_serializer = ShipmentSerializer(shipments, many=True)
-    total = sum(
-        float(product.charged_price or product.real_price or 0)
-        for product in products
-    )
+    total = sum(float(product.charged_price or 0) for product in products)
     return Response(
         {
             'share_type': 'shipment_history',

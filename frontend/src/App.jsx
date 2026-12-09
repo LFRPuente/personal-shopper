@@ -3888,6 +3888,9 @@ function nh() {
       const A = toNumber(o && o.real_price, Number.NaN);
       return Number.isFinite(A) ? A : Number.NaN;
     },
+    // Client pages show a price only when there is a sale price; the purchase price never reaches them.
+    hasPublicSalePrice = (o) =>
+      !!o && o.charged_price !== null && o.charged_price !== undefined && String(o.charged_price).trim() !== "",
     getProductImagePrimaryPrice = (o) => {
       const N = getProductBaseFinalPrice(o);
       return Number.isFinite(N) ? N : getProductQuickFinalPrice(o);
@@ -6329,18 +6332,13 @@ function nh() {
                                                 "text-[11px] font-semibold text-text-main dark:text-white line-clamp-2",
                                               children: o.name,
                                             }),
+                                            hasPublicSalePrice(o) &&
                                             c.jsxs("p", {
                                               className:
                                                 "mt-1 text-[13px] font-black text-emerald-700 dark:text-emerald-300",
                                               children: [
                                                 "$",
-                                                formatAmount(
-                                                  parseFloat(
-                                                    o.charged_price ||
-                                                      o.real_price ||
-                                                      0,
-                                                  ),
-                                                ),
+                                                formatAmount(parseFloat(o.charged_price)),
                                               ],
                                             }),
                                             (o.shopping_date || o.mission_date) &&
@@ -6428,6 +6426,7 @@ function nh() {
                                       }),
                                     }),
                                   }),
+                                  hasPublicSalePrice(o) &&
                                   Number.isFinite(getProductImagePrimaryPrice(o)) &&
                                   c.jsx("div", {
                                     className:

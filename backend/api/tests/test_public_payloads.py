@@ -18,7 +18,7 @@ from api.models import (
 )
 from api.tests.test_access_control import make_user
 
-INTERNAL_KEYS = {'guide_price', 'insurance_price', 'created_by', 'payer', 'payer_username', 'total_real_price', 'total_charged_price'}
+INTERNAL_KEYS = {'guide_price', 'insurance_price', 'created_by', 'payer', 'payer_username', 'real_price', 'total_real_price', 'total_charged_price'}
 
 
 def all_keys(value):
@@ -76,11 +76,9 @@ class PublicLinksShowOnlyWhatTheClientSeesTests(TestCase):
             for product in products:
                 if product['id'] == self.priced.id:
                     self.assertEqual(product['charged_price'], '120.50')
-                    self.assertNotIn('real_price', product)
                 if product['id'] == self.store_only.id:
-                    # With no sale price the store price is the price the page shows, so it stays.
+                    # No sale price: the page shows no price, and the purchase price never travels.
                     self.assertIsNone(product['charged_price'])
-                    self.assertEqual(product['real_price'], '95.00')
         shipment = by_id(data['shipments'], self.shipment.id)
         self.assertEqual(shipment['client_price'], '120.75')
         self.assertEqual(shipment['insurance_sale_price'], '15.00')
@@ -91,7 +89,10 @@ class PublicLinksShowOnlyWhatTheClientSeesTests(TestCase):
     def test_client_history_link_hides_purchase_costs(self):
         response = APIClient().get(f'/api/public/client-share/{self.client_token}/')
         self.assertEqual(response.status_code, 200)
-        self.assert_client_view(json.loads(response.content))
+        data = json.loads(response.content)
+        self.assert_client_view(data)
+        # The total adds sale prices only (120.50 + 60.00); the 95.00 purchase price is left out.
+        self.assertAlmostEqual(data['total'], 180.50)
 
     def test_shipment_link_hides_purchase_costs_and_keeps_receipt_photos(self):
         response = APIClient().get(f'/api/public/shipment-share/{self.shipment_token}/')
