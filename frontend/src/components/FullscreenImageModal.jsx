@@ -12,6 +12,12 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
   const dialogRef = V.useRef(null);
   const touchStartXRef = V.useRef(null);
   useDialogFocus(dialogRef);
+  const imageUrl = fullscreenImage ? getFullscreenImageUrl(fullscreenImage) : '';
+  // Info bubbles stay hidden until the photo is on screen, so they never float over an empty box.
+  const [imageState, setImageState] = V.useState({ url: '', status: 'loading' });
+  const imageStatus = imageState.url === imageUrl ? imageState.status : 'loading';
+  const markImage = V.useCallback((status) => setImageState({ url: imageUrl, status }), [imageUrl]);
+  const imageReady = imageStatus === 'loaded';
   const gallery = fullscreenImage && Array.isArray(fullscreenImage.gallery) ? fullscreenImage.gallery : [];
   const galleryIndex = Math.min(Math.max(Number(fullscreenImage && fullscreenImage.index) || 0, 0), Math.max(gallery.length - 1, 0));
   const canBrowse = gallery.length > 1 && typeof setFullscreenImage === 'function';
@@ -78,7 +84,19 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               className: "sr-only",
               children: imageTitle,
             }),
-            canBrowse &&
+            imageStatus !== 'loaded' &&
+              c.jsx("div", {
+                className: "flex h-[60dvh] w-[min(85dvw,420px)] items-center justify-center rounded-xl bg-black/40",
+                children: imageStatus === 'error'
+                  ? c.jsx("p", { className: "px-4 text-center text-sm text-white/80", children: "No se pudo cargar la imagen" })
+                  : c.jsx("span", {
+                      role: "status",
+                      "aria-label": "Cargando imagen",
+                      className: "material-symbols-outlined animate-spin text-[34px] text-white/80",
+                      children: "progress_activity",
+                    }),
+              }),
+            imageReady && canBrowse &&
               c.jsxs("span", {
                 className: `pointer-events-none absolute left-2 top-2 z-10 ${roundOnImage} px-2 py-0.5 text-[11px] font-semibold`,
                 children: [galleryIndex + 1, " / ", gallery.length],
@@ -86,7 +104,7 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
             c.jsxs("div", {
               className: "absolute right-2 top-2 z-20 flex items-center gap-1.5",
               children: [
-                fullscreenImage.cornerLabel &&
+                imageReady && fullscreenImage.cornerLabel &&
                   c.jsx("span", {
                     className: `pointer-events-none whitespace-nowrap ${roundOnImage} px-2.5 py-0.5 text-[12px] font-bold`,
                     children: fullscreenImage.cornerLabel,
@@ -109,13 +127,17 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               ],
             }),
             c.jsx("img", {
-              key: getFullscreenImageUrl(fullscreenImage),
-              src: getFullscreenImageUrl(fullscreenImage),
+              key: imageUrl,
+              src: imageUrl,
+              ref: (node) => {
+                if (node && node.complete && node.naturalWidth > 0 && imageStatus !== 'loaded') markImage('loaded');
+              },
+              onLoad: () => markImage('loaded'),
               alt: imageTitle,
               role: isCopyable ? 'button' : undefined,
               tabIndex: isCopyable ? 0 : undefined,
               "aria-label": isCopyable ? `${imageTitle}. Presiona Enter para copiarla.` : undefined,
-              className: `block max-h-[calc(100dvh-1.5rem)] max-w-[calc(100dvw-1.5rem)] object-contain rounded-xl bg-black sm:max-w-[calc(100dvw-8rem)] ${isCopyable ? "cursor-copy" : ""}`,
+              className: `block max-h-[calc(100dvh-1.5rem)] max-w-[calc(100dvw-1.5rem)] object-contain rounded-xl bg-black sm:max-w-[calc(100dvw-8rem)] ${isCopyable ? "cursor-copy" : ""} ${imageReady ? "" : "pointer-events-none absolute h-px w-px opacity-0"}`,
               onClick: () => handleFullscreenImageCopy(),
               onKeyDown: (event) => {
                 if (!isCopyable || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -124,9 +146,11 @@ const FullscreenImageModal = V.memo(function FullscreenImageModal({
               },
               onError: (event) => {
                 event.currentTarget.style.display = "none";
+                markImage('error');
               },
             }),
-            typeof fullscreenImage == "object" &&
+            imageReady &&
+              typeof fullscreenImage == "object" &&
               fullscreenImage &&
               fullscreenImage.title &&
               c.jsxs("div", {
