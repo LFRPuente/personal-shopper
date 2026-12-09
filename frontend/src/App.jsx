@@ -6338,7 +6338,7 @@ function nh() {
                               }`,
                             }),
                             c.jsx("div", {
-                              className: "public-client-history-products grid grid-cols-2 gap-2",
+                              className: "public-client-history-products grid grid-cols-1 min-[420px]:grid-cols-2 gap-2",
                               children: sortShipmentProductsByNewest(publicSelectedShipment.products_detail).map(
                                 (o) =>
                                   c.jsxs(
