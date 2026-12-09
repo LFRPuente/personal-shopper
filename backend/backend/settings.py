@@ -229,6 +229,8 @@ CSRF_COOKIE_SECURE = not DEBUG
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
+    # Each renewal hands out a new 30-day pass, so people who use the app are not sent back to sign in.
+    'ROTATE_REFRESH_TOKENS': True,
 }
 
 CHANNEL_LAYERS = build_channel_layers()

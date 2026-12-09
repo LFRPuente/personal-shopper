@@ -389,11 +389,12 @@ function nh() {
     [altUploadFiles, setAltUploadFiles] = V.useState([]),
     handleUnauthorized = V.useCallback(() => {
       localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
       jl(null);
       b(null);
       setLayoutMode("MOBILE");
     }, []),
-    apiClient = useApiClient(C, handleUnauthorized),
+    apiClient = useApiClient(C, handleUnauthorized, jl),
     I = apiClient.apiFetch,
     publicApiFetch = apiClient.publicApiFetch,
     toastDialogState = useToastsAndDialogs(),
@@ -1621,7 +1622,9 @@ function nh() {
           throw new Error(A);
         }
         const A = await N.json();
-        (localStorage.setItem("access_token", A.access), jl(A.access));
+        (localStorage.setItem("access_token", A.access),
+          A.refresh && localStorage.setItem("refresh_token", A.refresh),
+          jl(A.access));
       } else {
         const N = await fetch(`${Zs}/auth/register/`, {
           method: "POST",

@@ -63,26 +63,77 @@ function createApiError(response, payload) {
   return error;
 }
 
-export function useApiClient(accessToken, handleUnauthorized) {
+export const ACCESS_TOKEN_KEY = "access_token";
+export const REFRESH_TOKEN_KEY = "refresh_token";
+
+// One renewal at a time: requests that expire together wait for the same new session.
+let renewalInFlight = null;
+
+async function renewAccessToken() {
+  const refresh = localStorage.getItem(REFRESH_TOKEN_KEY);
+  if (!refresh) return null;
+  if (!renewalInFlight) {
+    renewalInFlight = (async () => {
+      try {
+        const response = await fetch(`${Zs}/token/refresh/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh }),
+        });
+        const payload = await parseApiResponse(response);
+        if (!response.ok || !payload || !payload.access) {
+          localStorage.removeItem(REFRESH_TOKEN_KEY);
+          return null;
+        }
+        localStorage.setItem(ACCESS_TOKEN_KEY, payload.access);
+        if (payload.refresh) localStorage.setItem(REFRESH_TOKEN_KEY, payload.refresh);
+        return payload.access;
+      } catch {
+        return null;
+      } finally {
+        renewalInFlight = null;
+      }
+    })();
+  }
+  return renewalInFlight;
+}
+
+export function useApiClient(accessToken, handleUnauthorized, onAccessTokenRenewed = () => {}) {
   const apiFetch = V.useCallback(
     async (path, options = {}) => {
       const { skipUnauthorizedLogout = false, ...fetchOptions } = options;
-      const headers = { "Content-Type": "application/json" };
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-      if (fetchOptions.body instanceof FormData) delete headers["Content-Type"];
-      const response = await fetch(`${Zs}${path}`, { ...fetchOptions, headers });
-      const payload = await parseApiResponse(response);
+      const send = (token) => {
+        const headers = { "Content-Type": "application/json" };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        if (fetchOptions.body instanceof FormData) delete headers["Content-Type"];
+        return fetch(`${Zs}${path}`, { ...fetchOptions, headers });
+      };
+      // The saved session is the newest one, even if this copy of the client is older.
+      const token = accessToken ? localStorage.getItem(ACCESS_TOKEN_KEY) || accessToken : null;
+      let response = await send(token);
+      let payload = await parseApiResponse(response);
+      const sessionExpired = () =>
+        response.status === 401 &&
+        payload &&
+        String(payload.code || "").toLowerCase() === "token_not_valid";
+      if (token && sessionExpired()) {
+        // A request that left before another one renewed only needs the newer session.
+        const saved = localStorage.getItem(ACCESS_TOKEN_KEY);
+        const renewed = saved && saved !== token ? saved : await renewAccessToken();
+        if (renewed) {
+          onAccessTokenRenewed(renewed);
+          response = await send(renewed);
+          payload = await parseApiResponse(response);
+        }
+      }
       if (response.status === 401) {
-        const tokenIsInvalid =
-          payload &&
-          String(payload.code || "").toLowerCase() === "token_not_valid";
-        if (!skipUnauthorizedLogout || tokenIsInvalid) handleUnauthorized();
+        if (!skipUnauthorizedLogout || sessionExpired()) handleUnauthorized();
         throw createApiError(response, payload);
       }
       if (!response.ok) throw createApiError(response, payload);
       return payload;
     },
-    [accessToken, handleUnauthorized],
+    [accessToken, handleUnauthorized, onAccessTokenRenewed],
   );
 
   const publicApiFetch = V.useCallback(async (path, options = {}) => {

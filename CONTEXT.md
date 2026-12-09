@@ -9,6 +9,13 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Enlaces de clienta sin costos y sesión que se renueva sola (2026-12-08)
+
+- Decisiones del usuario: los enlaces de clienta NO caducan (se quedan así); las fotos siguen abriendo por dirección (sin sesión) porque las clientas las ven en sus enlaces; la contraseña de Postgres se queda (no tiene puertos publicados).
+- Enlaces públicos (`client-share`, `shipment-share`, respuesta de `build-shipment`): `public_*_payload` en `views.py` quita costo de guía, costo de seguro, `created_by`, quién pagó y totales de ticket; el precio de tienda solo viaja cuando el producto no tiene precio de venta (es el que la página muestra). También se filtra el resumen de envío dentro de cada producto. La página pública no usaba ninguno de esos campos: en Dev dos enlaces reales dieron el mismo texto (hash), montos y 13 fotos antes/después. Nota: sin `client_price` la página muestra «GRATIS», nunca el costo de guía.
+- Sesión: el login guarda el pase de renovación; cuando el acceso de 7 días vence, `useApiClient` lo renueva una sola vez para todas las peticiones, reintenta (incluidas subidas) y solo manda al login si el pase también venció. `ROTATE_REFRESH_TOKENS` entrega un pase nuevo de 30 días en cada renovación. Quien inició sesión antes de este cambio entra una vez más al vencer su acceso. Pruebas: `useApiClient.test.mjs` (7) y `test_session_renewal.py` (3).
+- Visor: fecha de compra arriba al centro, precio de venta solo como monto arriba a la derecha, nombre abajo en una línea.
+
 ### Visor de fotos en Envíos y Django 5.2 (2026-12-08)
 
 - Pedido del usuario: al abrir en grande la foto de un producto de un envío, flechas a los lados para pasar solo entre las fotos de ese envío, y abajo, discreto pero visible, fecha de compra y precio de venta. `shipmentGallery.js` arma la galería (fecha `purchase_date`, si falta la del shopping; venta con `getProductPaymentAmount`, el mismo monto de la tarjeta). `FullscreenImageModal` muestra flechas, contador, teclado ←/→ y deslizar en celular solo si la imagen trae galería; las demás imágenes no cambian. Copiar y «Abrir enlace» siguen a la foto actual.
