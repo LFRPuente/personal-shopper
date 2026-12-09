@@ -1,6 +1,6 @@
 import ShipmentInternalComment from './ShipmentInternalComment.jsx';
 import { createShipmentPackage, SHIPMENT_PACKAGE_FIELDS } from '../shipmentPackages.js';
-import { V, c, DARK_NATIVE_SELECT_STYLE, NATIVE_DROPDOWN_OPTION_STYLE, SHIPMENT_CARRIER_OPTIONS, resolveMediaUrl, useDialogFocus } from "../utils.js";
+import { V, c, DARK_NATIVE_SELECT_STYLE, NATIVE_DROPDOWN_OPTION_STYLE, SHIPMENT_CARRIER_OPTIONS, resolveMediaUrl, useDialogFocus, resolveThumbUrl, fallbackToOriginalImage } from "../utils.js";
 
 const ShipmentModal = V.memo(function ShipmentModal({
   shipmentForm: rootForm,
@@ -506,7 +506,9 @@ const ShipmentModal = V.memo(function ShipmentModal({
                             children: [
                               o.image
                                 ? c.jsx("img", {
-                                    src: resolveMediaUrl(o.image),
+                                    src: resolveThumbUrl(o.image),
+                                    "data-original": resolveMediaUrl(o.image),
+                                    onError: fallbackToOriginalImage,
                                     className: "w-full aspect-[4/5] object-cover",
                                   })
                                 : c.jsx("div", {

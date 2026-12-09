@@ -18,7 +18,13 @@ def serve_media(request, path):
     return serve(request, path, document_root=settings.MEDIA_ROOT, show_indexes=False)
 
 
-urlpatterns += [re_path(r'^media/(?P<path>.*)$', serve_media)]
+from api.thumbnails import serve_thumbnail  # noqa: E402
+
+# Small versions for cards and galleries first; everything else is the original file.
+urlpatterns += [
+    re_path(r'^media/thumbs/(?P<path>.+)$', serve_thumbnail),
+    re_path(r'^media/(?P<path>.*)$', serve_media),
+]
 
 if settings.DEBUG:
     urlpatterns += staticfiles_urlpatterns()

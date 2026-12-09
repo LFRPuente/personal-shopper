@@ -1,4 +1,4 @@
-import { V, c } from "../utils.js";
+import { V, c, resolveThumbUrl, fallbackToOriginalImage, resolveMediaUrl } from "../utils.js";
 
 const defaultFmt = (value) => {
   const n = Number(value);
@@ -149,7 +149,9 @@ const ShipmentProductPickerModal = V.memo(function ShipmentProductPickerModal({
                         children: [
                           product.image
                             ? c.jsx("img", {
-                                src: resolveMediaUrl(product.image),
+                                src: resolveThumbUrl(product.image),
+                                "data-original": resolveMediaUrl(product.image),
+                                onError: fallbackToOriginalImage,
                                 className: "w-full aspect-[3/4] object-cover",
                               })
                             : c.jsx("div", {

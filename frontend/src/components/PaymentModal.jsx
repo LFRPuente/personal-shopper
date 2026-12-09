@@ -1,4 +1,4 @@
-import { V, c, resolveMediaUrl, useDialogFocus } from "../utils.js";
+import { V, c, resolveMediaUrl, useDialogFocus, resolveThumbUrl, fallbackToOriginalImage } from "../utils.js";
 
 function toNumber(value, fallback = 0) {
   const n = Number(value);
@@ -226,7 +226,9 @@ const PaymentModal = V.memo(function PaymentModal(props) {
                               children: [
                                 product.image
                                   ? c.jsx("img", {
-                                    src: resolveMediaUrl(product.image),
+                                    src: resolveThumbUrl(product.image),
+                                    "data-original": resolveMediaUrl(product.image),
+                                    onError: fallbackToOriginalImage,
                                     className: "w-full aspect-[3/4] object-cover",
                                     loading: "lazy",
                                     decoding: "async",

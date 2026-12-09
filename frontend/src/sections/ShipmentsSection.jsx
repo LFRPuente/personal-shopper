@@ -9,7 +9,7 @@ import {
   NATIVE_DROPDOWN_OPTION_STYLE,
   getShipmentStatusLabel,
   getShipmentTrackingUrl,
-  resolveMediaUrl,
+  resolveMediaUrl, resolveThumbUrl, fallbackToOriginalImage
 } from '../utils.js';
 import { useShipmentsContext } from '../AppContext.jsx';
 import ShipmentPaymentDate from '../components/ShipmentPaymentDate.jsx';
@@ -285,7 +285,9 @@ function ShipmentProductsGrid({
                       }),
                       product.image
                         ? c.jsx('img', {
-                            src: resolveMedia(product.image),
+                            src: resolveThumbUrl(product.image),
+                            "data-original": resolveMediaUrl(product.image),
+                            onError: fallbackToOriginalImage,
                             loading: 'lazy',
                             decoding: 'async',
                             className:
@@ -547,7 +549,9 @@ function ShipmentEvidenceGrid({
                           className: 'w-full aspect-square bg-black object-cover',
                         })
                       : c.jsx('img', {
-                          src: resolveMediaUrl(evidenceItem.file),
+                          src: resolveThumbUrl(evidenceItem.file),
+                          "data-original": resolveMediaUrl(evidenceItem.file),
+                          onError: fallbackToOriginalImage,
                           loading: 'lazy',
                           decoding: 'async',
                           onClick: () =>

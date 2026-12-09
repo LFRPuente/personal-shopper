@@ -1,4 +1,4 @@
-import { V, c } from '../utils.js';
+import { V, c, resolveThumbUrl, fallbackToOriginalImage, resolveMediaUrl } from '../utils.js';
 
 export const REVIEW_CONVERSATION_MODAL_REQUIRED_PROPS = [
   'reviewConversationEntry',
@@ -226,7 +226,9 @@ const ReviewConversationModal = V.memo(function ReviewConversationModal({
                                       className:
                                         'w-14 h-14 overflow-hidden rounded-lg border border-white/20 dark:border-slate-700 bg-white dark:bg-slate-950',
                                       children: c.jsx('img', {
-                                        src: resolveMediaUrl(attachment.file),
+                                        src: resolveThumbUrl(attachment.file),
+                                        "data-original": resolveMediaUrl(attachment.file),
+                                        onError: fallbackToOriginalImage,
                                         className: 'w-full h-full object-cover',
                                       }),
                                     },

@@ -1,4 +1,4 @@
-import { V, c } from "../utils.js";
+import { V, c, resolveThumbUrl, fallbackToOriginalImage, resolveMediaUrl } from "../utils.js";
 import HomeClientGalleryPanel from "./HomeClientGalleryPanel.jsx";
 
 const fmt = (value) => {
@@ -147,7 +147,9 @@ const HomeClientProductCard = V.memo(function HomeClientProductCard({
                   className: "h-full w-full cursor-zoom-in focus-visible:outline focus-visible:outline-3 focus-visible:outline-primary focus-visible:outline-offset-[-3px]",
                   "aria-label": `Abrir imagen de ${product.name || "producto"}`,
                   children: c.jsx("img", {
-                    src: resolveMediaUrl(product.image),
+                    src: resolveThumbUrl(product.image),
+                    "data-original": resolveMediaUrl(product.image),
+                    onError: fallbackToOriginalImage,
                     alt: product.name || "Producto",
                     className: "w-full h-full object-cover",
                   }),

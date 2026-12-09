@@ -198,6 +198,22 @@ export const Zs = ENV_API_URL
 export const WS_UPDATES_URL = `${Zs.replace("https://", "wss://").replace("http://", "ws://").replace(/\/api$/, "")}/ws/updates/`;
 export const BACKEND_ORIGIN = Zs.replace(/\/api$/, "");
 const isLocalHostName = (o) => o === "localhost" || o === "127.0.0.1";
+// Small version of a photo for cards and galleries (/media/thumbs/<path>.webp, made by the server).
+// The full photo stays for the large viewer. Only for photos stored in /media/.
+export const resolveThumbUrl = (value) => {
+  const full = resolveMediaUrl(value);
+  if (typeof full !== "string") return full;
+  const match = full.match(/^(.*?\/media\/)(?!thumbs\/)([^?#]+\.(?:jpe?g|png|webp))([?#].*)?$/i);
+  return match ? `${match[1]}thumbs/${match[2]}.webp` : full;
+};
+
+// If a thumbnail ever fails, show the original photo instead.
+export const fallbackToOriginalImage = (event) => {
+  const image = event && event.currentTarget;
+  const original = image && image.dataset && image.dataset.original;
+  if (original && image.getAttribute("src") !== original) image.setAttribute("src", original);
+};
+
 export const resolveMediaUrl = (o) => {
   if (!o || typeof o !== "string") return o;
   const N = o.trim();

@@ -1,4 +1,4 @@
-import { V, c, isPdfMediaUrl, resolveMediaUrl } from "../utils.js";
+import { V, c, isPdfMediaUrl, resolveMediaUrl, resolveThumbUrl, fallbackToOriginalImage } from "../utils.js";
 
 const MissionSummaryModal = V.memo(function MissionSummaryModal({
   open,
@@ -169,7 +169,9 @@ const MissionSummaryModal = V.memo(function MissionSummaryModal({
                         children: [
                           product.image
                             ? c.jsx("img", {
-                                src: resolveMediaUrl(product.image),
+                                src: resolveThumbUrl(product.image),
+                                "data-original": resolveMediaUrl(product.image),
+                                onError: fallbackToOriginalImage,
                                 className: "w-full h-full object-cover cursor-zoom-in",
                                 onClick: () =>
                                   setFullscreenImage({

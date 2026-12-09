@@ -15,7 +15,7 @@ import {
   getShipmentStatusLabel, getShipmentTrackingUrl,
   getPublicShareInfoFromPath, getPublicShareFocusShipmentIdFromSearch,
   APP_SECTION_PATHS, getAppRouteFromPath, buildAppPath, slugifyRouteToken,
-  MODULE_NUMBER_FORMAT, MODULE_AMOUNT_FORMAT,
+  MODULE_NUMBER_FORMAT, MODULE_AMOUNT_FORMAT, resolveThumbUrl, fallbackToOriginalImage
 } from './utils.js';
 import {
   AppServicesProvider,
@@ -5745,7 +5745,9 @@ function nh() {
                                 children: [
                                   o.image
                                     ? c.jsx("img", {
-                                        src: resolveMediaUrl(o.image),
+                                        src: resolveThumbUrl(o.image),
+                                        "data-original": resolveMediaUrl(o.image),
+                                        onError: fallbackToOriginalImage,
                                         className: "w-full aspect-[4/5] object-cover",
                                       })
                                     : c.jsx("div", {
@@ -5924,7 +5926,9 @@ function nh() {
                         children: [
                           o.image
                             ? c.jsx("img", {
-                                src: resolveMediaUrl(o.image),
+                                src: resolveThumbUrl(o.image),
+                                "data-original": resolveMediaUrl(o.image),
+                                onError: fallbackToOriginalImage,
                                 className: "w-full aspect-[3/4] object-cover",
                               })
                             : c.jsx("div", {
@@ -6303,7 +6307,9 @@ function nh() {
                                                 "w-full aspect-[4/5] bg-black object-cover",
                                             })
                                           : c.jsx("img", {
-                                              src: resolveMediaUrl(o.file),
+                                              src: resolveThumbUrl(o.file),
+                                              "data-original": resolveMediaUrl(o.file),
+                                              onError: fallbackToOriginalImage,
                                               onClick: () =>
                                                 setFullscreenImage(
                                                   resolveMediaUrl(o.file),
@@ -6354,7 +6360,9 @@ function nh() {
                                       children: [
                                         o.image
                                           ? c.jsx("img", {
-                                              src: resolveMediaUrl(o.image),
+                                              src: resolveThumbUrl(o.image),
+                                              "data-original": resolveMediaUrl(o.image),
+                                              onError: fallbackToOriginalImage,
                                               onClick: () =>
                                                 setFullscreenImage(
                                                   resolveMediaUrl(o.image),
@@ -6442,7 +6450,9 @@ function nh() {
                                 children: [
                                   o.image
                                     ? c.jsx("img", {
-                                        src: resolveMediaUrl(o.image),
+                                        src: resolveThumbUrl(o.image),
+                                        "data-original": resolveMediaUrl(o.image),
+                                        onError: fallbackToOriginalImage,
                                         onClick: () =>
                                           setFullscreenImage(resolveMediaUrl(o.image)),
                                         className:
@@ -6693,7 +6703,9 @@ function nh() {
                                         }),
                                       })
                                     : c.jsx("img", {
-                                        src: resolveMediaUrl(o.image),
+                                        src: resolveThumbUrl(o.image),
+                                        "data-original": resolveMediaUrl(o.image),
+                                        onError: fallbackToOriginalImage,
                                         className: "w-full h-full object-cover",
                                       })
                                   : c.jsx("div", {
