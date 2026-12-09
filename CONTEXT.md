@@ -9,6 +9,12 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Evidencia de envíos y sesión vencida (2026-12-08)
+
+- Síntoma reportado por el usuario (celular): al subir evidencia aparecía un error de sesión y tenía que cerrar todo y volver a entrar. En el proxy hay 401 en `upload-evidence` desde el 2026-11-04 (iPhone y Firefox), con la sesión ya renovada y el resto de la API respondiendo 200.
+- Causa: `openShipmentEvidencePicker` y `openShipmentEvidenceReplacePicker` (`useShipmentsDomain.js`) se memorizaban solo con `openImageSourcePicker`, así que conservaban la función de subida del primer render y con ella la sesión con la que cargó la pantalla. Tras volver a iniciar sesión, la subida mandaba la sesión vencida; el 401 `token_not_valid` además cerraba la sesión.
+- Arreglo: ambos callbacks dependen ahora de la función de subida/reemplazo actual. Prueba nueva `useShipmentsDomain.evidence.test.mjs` (falla antes, pasa después); 16 pruebas Node en verde. Sin cambios de backend ni datos.
+
 ### Refuerzo de seguridad (2026-12-08)
 
 - Auditoría y correcciones hechas por Claude a petición del usuario, sin cambios en cálculos, flujos de negocio, modelos ni migraciones (`makemigrations --check` limpio).
@@ -20,7 +26,10 @@ This file is the current project context and working agreement. Recent dated not
 - Pruebas: `backend/api/tests/test_access_control.py` (27 nuevas). Total 46 Django y 14 Node en verde contra un Postgres desechable y aislado; no se usaron las bases de Dev ni PS.
 - Lección operativa: para un Postgres de pruebas desechable crear la red de Docker con subred explícita (por ejemplo `172.16.199.0/24`). El 2026-12-08 una red creada sin subred tomó `192.168.0.0/20`, chocó con la LAN `192.168.3.x` que usa el proxy y dejó sin respuesta los sitios públicos unos 11 minutos (14:18–14:28) hasta eliminarla.
 - Al desplegar se cierra una vez la sesión de los usuarios por el cambio de clave; los enlaces compartidos siguen funcionando.
-- Pendiente del usuario: autorizar PS (requiere agregar la clave nueva y `DJANGO_DEBUG=false` al `.env` de PS antes de `ps-up.sh`), decidir si la marca de WhatsApp enviada sube junta, y después publicar en GitHub. No publicar en GitHub antes de corregir PS. Otros pendientes que requieren su decisión están en MemPalace (`docker/personal_shopper`, 2026-12-08).
+- Desplegado en PS el 2026-12-08 (~23:23 CST) con autorización del usuario, junto con la marca de WhatsApp enviada (`9dee7b6`). Local, GitHub `main`, Dev y PS en `0d6663a`. Se agregó al `.env` de PS una clave privada nueva, `DJANGO_DEBUG=false` y `CORS_ALLOW_ALL_ORIGINS=false`; solo se recrearon backend y frontend (Postgres y Redis intactos), sin migraciones.
+- Verificado en PS: conteos de filas de todas las tablas y 4,750 archivos de media idénticos antes/después; 17 de 18 consultas de la API byte a byte iguales (usuarios solo perdió los 3 campos de WAHA); sin sesión 401 en productos, tickets, clientas, usuarios y registro; catálogo público, un enlace de clienta y sus fotos 200; WebSocket anónimo 403; sin CORS ajeno; inicio, envíos (143) y clientas (112) sin errores en navegador.
+- Respaldo y reversión: `/Users/homeserver/backups/personal-shopper-prod/security-20261209T052239Z/` (dump, `.env` previo, conteos, `release.json`); imágenes `personal-shopper-{backend,frontend}:before-security-ff2fcec`.
+- Pendientes que requieren decisión del usuario (no hechos): contraseña de Postgres, caducidad de enlaces de clienta y token guardado en claro, costos de compra en respuestas públicas, media accesible por URL sin sesión, duración de sesión (7/30 días), actualización de Django 5.1, contenedores como root, puertos 18173/18174 en la LAN. Detalle en MemPalace (`docker/personal_shopper`, 2026-12-08).
 
 ### Marca de WhatsApp en Envíos (2026-11-30)
 

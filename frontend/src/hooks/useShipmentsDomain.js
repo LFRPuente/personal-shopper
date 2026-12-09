@@ -926,32 +926,6 @@ export function useShipmentsDomain({
     [apiFetch, confirmAction, notifyError, notifyInfo, notifySuccess, queueCoreRefresh, queueSelectedClientRefresh],
   );
 
-  const openShipmentEvidencePicker = V.useCallback(
-    (shipment) => {
-      if (!shipment || !shipment.id) return;
-      openImageSourcePicker(
-        (event) => {
-          const files = event && event.target && event.target.files;
-          files && files.length > 0 && uploadShipmentEvidence(shipment, files);
-        },
-        {
-          title: "Agregar evidencia",
-          eyebrow: "Evidencia del envio",
-          description:
-            "Elige si quieres tomar la evidencia del dispositivo o pegar una imagen desde el portapapeles.",
-          multiple: !0,
-          accept: "image/*,video/*",
-          deviceDescription:
-            "Abre tu galeria o archivos y selecciona imagenes o videos para este envio.",
-          clipboardLabel: "Pegar desde portapapeles",
-          clipboardDescription:
-            "Pega una imagen que ya copiaste para agregarla rapido a la evidencia del envio.",
-        },
-      );
-    },
-    [openImageSourcePicker],
-  );
-
   const uploadShipmentEvidence = V.useCallback(
     async (shipment, files) => {
       const selectedFiles = Array.from(files || []).filter(Boolean);
@@ -996,31 +970,30 @@ export function useShipmentsDomain({
     ],
   );
 
-  const openShipmentEvidenceReplacePicker = V.useCallback(
-    (shipment, evidence) => {
-      if (!shipment || !shipment.id || !evidence || !evidence.id) return;
-      setOpenShipmentEvidenceMenuId(null);
+  const openShipmentEvidencePicker = V.useCallback(
+    (shipment) => {
+      if (!shipment || !shipment.id) return;
       openImageSourcePicker(
         (event) => {
           const files = event && event.target && event.target.files;
-          files && files.length > 0 && replaceShipmentEvidence(shipment, evidence, files[0]);
+          files && files.length > 0 && uploadShipmentEvidence(shipment, files);
         },
         {
-          title: "Cambiar evidencia",
+          title: "Agregar evidencia",
           eyebrow: "Evidencia del envio",
           description:
-            "Elige si quieres reemplazar la evidencia desde el dispositivo o pegar una imagen desde el portapapeles.",
-          multiple: !1,
+            "Elige si quieres tomar la evidencia del dispositivo o pegar una imagen desde el portapapeles.",
+          multiple: !0,
           accept: "image/*,video/*",
           deviceDescription:
-            "Abre tu galeria o archivos y selecciona una imagen o video nuevo para esta evidencia.",
+            "Abre tu galeria o archivos y selecciona imagenes o videos para este envio.",
           clipboardLabel: "Pegar desde portapapeles",
           clipboardDescription:
-            "Pega una imagen copiada para reemplazar la evidencia actual.",
+            "Pega una imagen que ya copiaste para agregarla rapido a la evidencia del envio.",
         },
       );
     },
-    [openImageSourcePicker],
+    [openImageSourcePicker, uploadShipmentEvidence],
   );
 
   const replaceShipmentEvidence = V.useCallback(
@@ -1065,6 +1038,33 @@ export function useShipmentsDomain({
       reloadPublicShareData,
       upsertShipmentListItem,
     ],
+  );
+
+  const openShipmentEvidenceReplacePicker = V.useCallback(
+    (shipment, evidence) => {
+      if (!shipment || !shipment.id || !evidence || !evidence.id) return;
+      setOpenShipmentEvidenceMenuId(null);
+      openImageSourcePicker(
+        (event) => {
+          const files = event && event.target && event.target.files;
+          files && files.length > 0 && replaceShipmentEvidence(shipment, evidence, files[0]);
+        },
+        {
+          title: "Cambiar evidencia",
+          eyebrow: "Evidencia del envio",
+          description:
+            "Elige si quieres reemplazar la evidencia desde el dispositivo o pegar una imagen desde el portapapeles.",
+          multiple: !1,
+          accept: "image/*,video/*",
+          deviceDescription:
+            "Abre tu galeria o archivos y selecciona una imagen o video nuevo para esta evidencia.",
+          clipboardLabel: "Pegar desde portapapeles",
+          clipboardDescription:
+            "Pega una imagen copiada para reemplazar la evidencia actual.",
+        },
+      );
+    },
+    [openImageSourcePicker, replaceShipmentEvidence],
   );
 
   const deleteShipmentEvidence = V.useCallback(
