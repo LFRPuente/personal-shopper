@@ -1,6 +1,7 @@
 import { getAppDate, setAppTimeZone, subscribeAppTimeZone } from "./appTimeZone.js";
 import { compareClients, compareShoppings, idsParam, mergeRecordsById } from "./scopedRefresh.js";
 import ApiActivityIndicator from "./components/ApiActivityIndicator.jsx";
+import { buildShipmentProductGallery } from "./shipmentGallery.js";
 import ShipmentPackagesSummary from './components/ShipmentPackagesSummary.jsx';
 import {
   V, c, scheduleIdleTask,
@@ -3923,6 +3924,24 @@ function nh() {
     // Client pages show a price only when there is a sale price; the purchase price never reaches them.
     hasPublicSalePrice = (o) =>
       !!o && o.charged_price !== null && o.charged_price !== undefined && String(o.charged_price).trim() !== "",
+    // Client link: photos open in the same viewer as Shipments, with arrows across that list,
+    // the product name, the shopping day and the price the client pays (never a purchase cost).
+    openPublicProductGallery = (products, product) => {
+      const gallery = buildShipmentProductGallery(products, {
+        resolveMedia: resolveMediaUrl,
+        getProductPaymentAmount: (item) => (hasPublicSalePrice(item) ? getProductPaymentAmount(item) : Number.NaN),
+        formatAmount,
+      });
+      if (!gallery.length) return;
+      const index = Math.max(0, gallery.findIndex((entry) => entry.productId === product.id));
+      setFullscreenImage({ ...gallery[index], gallery, index });
+    },
+    openPublicPhotoGallery = (urls, url) => {
+      const gallery = (urls || []).filter(Boolean).map((item) => ({ url: item }));
+      if (!gallery.length) return;
+      const index = Math.max(0, gallery.findIndex((entry) => entry.url === url));
+      setFullscreenImage({ ...gallery[index], gallery, index });
+    },
     getProductImagePrimaryPrice = (o) => {
       const N = getProductBaseFinalPrice(o);
       return Number.isFinite(N) ? N : getProductQuickFinalPrice(o);
@@ -6020,31 +6039,17 @@ function nh() {
       className:
         "public-client-history w-full min-h-[100dvh] bg-background-light dark:bg-background-dark flex justify-center px-4 py-6",
       children: [
-        fullscreenImage &&
-        c.jsx("div", {
-          className:
-            "fixed inset-0 z-[90] bg-black/92 overflow-auto p-4 ui-backdrop",
-          onClick: () => setFullscreenImage(null),
-          children: c.jsxs("div", {
-            className:
-              "min-h-full w-full flex items-center justify-center relative",
-            children: [
-              c.jsx("button", {
-                onClick: () => setFullscreenImage(null),
-                className:
-                  "fixed top-4 right-4 z-[91] w-10 h-10 rounded-full bg-white/90 text-gray-800 border border-gray-200 flex items-center justify-center shadow",
-                children: c.jsx("span", {
-                  className: "material-symbols-outlined",
-                  children: "close",
-                }),
-              }),
-              c.jsx("img", {
-                src: getFullscreenImageUrl(fullscreenImage),
-                className:
-                  "block max-h-[calc(100dvh-5.5rem)] max-w-[calc(100dvw-2rem)] object-contain",
-                onClick: (o) => o.stopPropagation(),
-              }),
-            ],
+        getFullscreenImageUrl(fullscreenImage) &&
+        c.jsx(V.Suspense, {
+          fallback: null,
+          children: c.jsx(FullscreenImageModal, {
+            fullscreenImage,
+            overlayBackdropClass,
+            overlaySheetClass,
+            dismissActiveOverlayRef,
+            getFullscreenImageUrl,
+            handleFullscreenImageCopy,
+            setFullscreenImage,
           }),
         }),
         c.jsxs("div", {
@@ -6311,7 +6316,10 @@ function nh() {
                                               "data-original": resolveMediaUrl(o.file),
                                               onError: fallbackToOriginalImage,
                                               onClick: () =>
-                                                setFullscreenImage(
+                                                openPublicPhotoGallery(
+                                                  sortShipmentEvidenceByNewest(publicSelectedShipment.evidence)
+                                                    .filter((item) => getShipmentEvidenceKind(item) !== "video")
+                                                    .map((item) => resolveMediaUrl(item.file)),
                                                   resolveMediaUrl(o.file),
                                                 ),
                                               className:
@@ -6364,8 +6372,9 @@ function nh() {
                                               "data-original": resolveMediaUrl(o.image),
                                               onError: fallbackToOriginalImage,
                                               onClick: () =>
-                                                setFullscreenImage(
-                                                  resolveMediaUrl(o.image),
+                                                openPublicProductGallery(
+                                                  sortShipmentProductsByNewest(publicSelectedShipment.products_detail),
+                                                  o,
                                                 ),
                                               className:
                                                 "w-16 h-16 rounded-lg object-cover cursor-zoom-in shrink-0",
@@ -6454,7 +6463,7 @@ function nh() {
                                         "data-original": resolveMediaUrl(o.image),
                                         onError: fallbackToOriginalImage,
                                         onClick: () =>
-                                          setFullscreenImage(resolveMediaUrl(o.image)),
+                                          openPublicProductGallery(publicPendingShipmentProducts, o),
                                         className:
                                           "w-full h-full object-cover cursor-zoom-in",
                                       })
