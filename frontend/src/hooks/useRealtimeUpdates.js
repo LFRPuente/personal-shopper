@@ -1,6 +1,11 @@
 import { V, WS_UPDATES_URL } from "../utils.js";
 
 const REALTIME_HEARTBEAT_MS = 10000;
+// A notice that does not say what changed reloads everything, but at most this often.
+const FULL_REFRESH_MIN_GAP_MS = 20000;
+// After many targeted updates, a full reload this often keeps every screen in step.
+const FULL_REFRESH_SAFETY_MS = 15 * 60 * 1000;
+const SCOPED_REFRESH_DELAY_MS = 500;
 const REALTIME_CATCHUP_MS = 12000;
 
 function isRealtimeView(view) {
@@ -25,6 +30,7 @@ export function useRealtimeUpdates({
   currentView,
   apiFetch,
   refreshCoreData,
+  refreshCoreScope = null,
   refreshSelectedClient,
   selectedClientIdRef,
   activeMissionIdRef,
@@ -66,6 +72,7 @@ export function useRealtimeUpdates({
       return;
     }
     coreRefreshInFlightRef.current = !0;
+    lastFullRefreshAtRef.current = Date.now();
     try {
       await refreshCoreDataRef.current();
     } finally {
@@ -90,6 +97,83 @@ export function useRealtimeUpdates({
       }, delay);
     },
     [runQueuedCoreRefresh],
+  );
+
+  const refreshCoreScopeRef = useLatestRef(refreshCoreScope);
+  const scopedClientIdsRef = V.useRef(new Set());
+  const scopedShoppingIdsRef = V.useRef(new Set());
+  const scopedNeedsFullRef = V.useRef(!1);
+  const scopedTimerRef = V.useRef(null);
+  // The app loads everything when it opens, so the clock starts then.
+  const lastFullRefreshAtRef = V.useRef(Date.now());
+
+  const runScopedRefresh = V.useCallback(async () => {
+    scopedTimerRef.current = null;
+    const clientIds = [...scopedClientIdsRef.current];
+    const shoppingIds = [...scopedShoppingIdsRef.current];
+    const needsFull = scopedNeedsFullRef.current;
+    scopedClientIdsRef.current = new Set();
+    scopedShoppingIdsRef.current = new Set();
+    scopedNeedsFullRef.current = !1;
+    const now = Date.now();
+    const safetyDue = now - lastFullRefreshAtRef.current > FULL_REFRESH_SAFETY_MS;
+    if (needsFull || safetyDue || typeof refreshCoreScopeRef.current !== "function") {
+      const wait = lastFullRefreshAtRef.current + FULL_REFRESH_MIN_GAP_MS - now;
+      if (wait > 0 && !safetyDue) {
+        // Too soon after the last full reload: do it once the gap has passed.
+        scopedNeedsFullRef.current = !0;
+        clientIds.forEach((id) => scopedClientIdsRef.current.add(id));
+        shoppingIds.forEach((id) => scopedShoppingIdsRef.current.add(id));
+        scopedTimerRef.current = setTimeout(() => {
+          runScopedRefresh().catch((error) => console.error("Failed scoped refresh", error));
+        }, wait);
+        return;
+      }
+      lastFullRefreshAtRef.current = now;
+      await runQueuedCoreRefresh();
+      return;
+    }
+    if (!clientIds.length && !shoppingIds.length) return;
+    await refreshCoreScopeRef.current({ clientIds, shoppingIds });
+  }, [refreshCoreScopeRef, runQueuedCoreRefresh]);
+
+  // Collect what a notice says changed and refresh only that, shortly after.
+  const queueRefreshFor = V.useCallback(
+    (message) => {
+      const clientIds = Array.isArray(message && message.client_ids) ? message.client_ids : [];
+      const shoppingIds = Array.isArray(message && message.shopping_ids) ? message.shopping_ids : [];
+      if (!clientIds.length && !shoppingIds.length) scopedNeedsFullRef.current = !0;
+      clientIds.forEach((id) => scopedClientIdsRef.current.add(Number(id)));
+      shoppingIds.forEach((id) => scopedShoppingIdsRef.current.add(Number(id)));
+      if (scopedTimerRef.current) return;
+      scopedTimerRef.current = setTimeout(() => {
+        runScopedRefresh().catch((error) => console.error("Failed scoped refresh", error));
+      }, SCOPED_REFRESH_DELAY_MS);
+    },
+    [runScopedRefresh],
+  );
+
+  // The selected client's detail only needs reloading if the notice is about that client.
+  const noticeTouchesSelectedClient = (message) => {
+    const ids = Array.isArray(message && message.client_ids) ? message.client_ids.map(Number) : [];
+    if (!ids.length) return !0;
+    const selected = Number(selectedClientIdRef && selectedClientIdRef.current);
+    return !!selected && ids.includes(selected);
+  };
+
+  const isRealtimeLive = V.useCallback(
+    () => !!(wsRef.current && wsRef.current.readyState === 1),
+    [],
+  );
+
+  // After saving, a live connection will bring the server's notice (with what changed);
+  // without one, reload everything as before.
+  const queueCoreRefreshUnlessLive = V.useCallback(
+    (delay) => {
+      if (isRealtimeLive()) return;
+      queueCoreRefresh(delay);
+    },
+    [isRealtimeLive, queueCoreRefresh],
   );
 
   const runQueuedSelectedClientRefresh = V.useCallback(async () => {
@@ -128,6 +212,7 @@ export function useRealtimeUpdates({
   V.useEffect(
     () => () => {
       coreRefreshTimerRef.current && clearTimeout(coreRefreshTimerRef.current);
+      scopedTimerRef.current && clearTimeout(scopedTimerRef.current);
       selectedClientRefreshTimerRef.current &&
         clearTimeout(selectedClientRefreshTimerRef.current);
     },
@@ -291,21 +376,21 @@ export function useRealtimeUpdates({
           ) {
             markHomeNeedsAttention();
           }
-          if (model === "clients" || model === "shoppings" || model === "missions") {
+          if (model === "clients" || model === "shoppings" || model === "missions" || model === "payments") {
             if (
               view === "HOME" ||
               view === "MISSIONS" ||
               view === "CLIENTS" ||
               view === "SHIPMENTS"
             ) {
-              queueCoreRefresh();
-              queueSelectedClientRefresh();
+              queueRefreshFor(message);
+              if (noticeTouchesSelectedClient(message)) queueSelectedClientRefresh();
             }
             return;
           }
           if (model === "shipments") {
             if (view === "SHIPMENTS") {
-              queueCoreRefresh();
+              queueRefreshFor(message);
               const expandedIds = (expandedShipmentIdsRef.current || [])
                 .map((id) => Number(id))
                 .filter((id) => Number.isFinite(id) && id > 0);
@@ -332,8 +417,8 @@ export function useRealtimeUpdates({
               view === "CLIENTS" ||
               view === "SHIPMENTS"
             ) {
-              queueCoreRefresh();
-              queueSelectedClientRefresh();
+              queueRefreshFor(message);
+              if (noticeTouchesSelectedClient(message)) queueSelectedClientRefresh();
               refreshReviewsForCurrentContext().catch((error) => {
                 console.error("Failed refreshing reviews after product update", error);
               });
@@ -362,8 +447,8 @@ export function useRealtimeUpdates({
               view === "CLIENTS" ||
               view === "SHIPMENTS"
             ) {
-              queueCoreRefresh();
-              queueSelectedClientRefresh();
+              queueRefreshFor(message);
+              if (noticeTouchesSelectedClient(message)) queueSelectedClientRefresh();
             }
             if (view === "HOME" || view === "MISSIONS" || view === "CLIENTS") {
               refreshReviewsForCurrentContext().catch((error) => {
@@ -517,6 +602,8 @@ export function useRealtimeUpdates({
 
   return {
     queueCoreRefresh,
+    queueCoreRefreshUnlessLive,
     queueSelectedClientRefresh,
+    isRealtimeLive,
   };
 }

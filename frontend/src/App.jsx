@@ -1,4 +1,6 @@
 import { getAppDate, setAppTimeZone, subscribeAppTimeZone } from "./appTimeZone.js";
+import { compareClients, compareShoppings, idsParam, mergeRecordsById } from "./scopedRefresh.js";
+import ApiActivityIndicator from "./components/ApiActivityIndicator.jsx";
 import ShipmentPackagesSummary from './components/ShipmentPackagesSummary.jsx';
 import {
   V, c, scheduleIdleTask,
@@ -522,6 +524,7 @@ function nh() {
     queueCoreRefreshActionRef = V.useRef(() => {}),
     queueSelectedClientRefreshActionRef = V.useRef(() => {}),
     refreshCoreDataActionRef = V.useRef(() => {}),
+    coreListsRef = V.useRef({ clients: [], shoppings: [] }),
     refreshSelectedClientActionRef = V.useRef(() => {}),
     paymentDomainRef = V.useRef({}),
     shoppingCalcPersistTimerRef = V.useRef(null),
@@ -821,6 +824,30 @@ function nh() {
         Dl(resolveSelectedShopping(A || [], activeMissionIdRef.current));
       } catch {}
     },
+    // Reload only the clients and shoppings a change touched (same data as the full lists).
+    refreshCoreScope = async ({ clientIds = [], shoppingIds = [] } = {}) => {
+      const clientParam = idsParam(clientIds);
+      const shoppingParam = idsParam(shoppingIds);
+      try {
+        const [freshClients, freshShoppings] = await Promise.all([
+          clientParam ? I(`/clients/?ids=${clientParam}`) : Promise.resolve(null),
+          shoppingParam ? I(`/shoppings/?ids=${shoppingParam}`) : Promise.resolve(null),
+          shipmentsLoadedRef.current || currentTabRef.current === "SHIPMENTS"
+            ? loadShipmentsData(!0)
+            : Promise.resolve(null),
+        ]);
+        if (freshClients) {
+          _l(mergeRecordsById(coreListsRef.current.clients, freshClients, clientIds, compareClients));
+        }
+        if (freshShoppings) {
+          const nextShoppings = mergeRecordsById(coreListsRef.current.shoppings, freshShoppings, shoppingIds, compareShoppings);
+          zl(nextShoppings);
+          Dl(resolveSelectedShopping(nextShoppings, activeMissionIdRef.current));
+        }
+      } catch (error) {
+        console.error("Failed scoped refresh", error);
+      }
+    },
     loadAuxiliaryData = async () => {
       await Promise.all([
         loadStoreData(!0),
@@ -853,6 +880,7 @@ function nh() {
       currentView: nl,
       apiFetch: I,
       refreshCoreData,
+      refreshCoreScope,
       refreshSelectedClient,
       selectedClientIdRef,
       activeMissionIdRef,
@@ -973,14 +1001,17 @@ function nh() {
     overlaySheetClass = overlayNavigation.overlaySheetClass,
     sectionSwitchTimerRef = V.useRef(null),
     sectionSettleTimerRef = V.useRef(null);
+  coreListsRef.current = { clients: Kl, shoppings: Al };
   V.useEffect(() => {
     setClosingOverlayKeyActionRef.current = setClosingOverlayKey;
-    queueCoreRefreshActionRef.current = queueCoreRefresh;
+    // After a save, a live connection brings the server notice with what changed.
+    queueCoreRefreshActionRef.current = realtimeUpdates.queueCoreRefreshUnlessLive;
     queueSelectedClientRefreshActionRef.current = queueSelectedClientRefresh;
     refreshCoreDataActionRef.current = refreshCoreData;
     refreshSelectedClientActionRef.current = refreshSelectedClient;
   }, [
     queueCoreRefresh,
+    realtimeUpdates.queueCoreRefreshUnlessLive,
     queueSelectedClientRefresh,
     refreshCoreData,
     refreshSelectedClient,
@@ -7965,6 +7996,7 @@ function nh() {
           overlaySheetClass,
         }),
       }),
+      c.jsx(ApiActivityIndicator, {}),
       getFullscreenImageUrl(fullscreenImage) &&
       c.jsx(V.Suspense, {
         fallback: null,

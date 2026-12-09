@@ -90,10 +90,43 @@ from pathlib import Path
 
 
 # <-------- seccion 8: helper de broadcast para websocket group "updates"
-def broadcast_update(model, action='changed', object_id=None):
+def realtime_scope(model, object_id):
+    """Which clients and shoppings a change touches, so open screens refresh only those."""
+    if not object_id:
+        return [], []
+    try:
+        if model == 'clients':
+            return [int(object_id)], []
+        if model in ('shoppings', 'missions'):
+            return [], [int(object_id)]
+        lookups = {
+            'products': (ProductItem, 'client_id', 'mission_id'),
+            'payments': (ShoppingPayment, 'client_id', 'mission_id'),
+            'requests': (Request, 'client_id', 'mission_id'),
+            'shipments': (Shipment, 'client_id', 'mission_id'),
+            'receipts': (Receipt, 'client_id', None),
+            'reviews': (ProductReview, 'product__client_id', 'product__mission_id'),
+        }
+        if model not in lookups:
+            return [], []
+        model_class, client_field, shopping_field = lookups[model]
+        fields = [f for f in (client_field, shopping_field) if f]
+        row = model_class.objects.filter(pk=object_id).values(*fields).first()
+        if not row:
+            return [], []
+        client_id = row.get(client_field)
+        shopping_id = row.get(shopping_field) if shopping_field else None
+        return ([client_id] if client_id else []), ([shopping_id] if shopping_id else [])
+    except Exception:
+        return [], []
+
+
+def broadcast_update(model, action='changed', object_id=None, client_ids=None, shopping_ids=None):
     channel_layer = get_channel_layer()
     if channel_layer is None:
         return
+    if client_ids is None and shopping_ids is None:
+        client_ids, shopping_ids = realtime_scope(model, object_id)
     async_to_sync(channel_layer.group_send)(
         'updates',
         {
@@ -101,6 +134,8 @@ def broadcast_update(model, action='changed', object_id=None):
             'model': model,
             'action': action,
             'id': object_id,
+            'client_ids': [int(i) for i in (client_ids or []) if i],
+            'shopping_ids': [int(i) for i in (shopping_ids or []) if i],
         },
     )
 
@@ -130,6 +165,19 @@ def recalculate_payment_entry_totals(payment):
         payment.amount = running_total
         payment.save(update_fields=['amount', 'updated_at'])
     return payment
+
+
+def filter_by_requested_ids(queryset, request):
+    """`?ids=1,2,3` limits a list to those records (used to refresh only what changed)."""
+    raw = request.query_params.get('ids')
+    if raw is None:
+        return queryset
+    ids = []
+    for part in str(raw).split(','):
+        part = part.strip()
+        if part.isdigit() and int(part) > 0:
+            ids.append(int(part))
+    return queryset.filter(pk__in=ids[:200])
 
 
 def broadcast_shopping_update(action='changed', object_id=None):
@@ -1572,7 +1620,7 @@ class MissionViewSet(viewsets.ModelViewSet):
         return MissionSerializer
 
     def get_queryset(self):
-        return (
+        queryset = (
             Mission.objects.select_related('store', 'payer')
             .prefetch_related(
                 'clients',
@@ -1581,6 +1629,9 @@ class MissionViewSet(viewsets.ModelViewSet):
             .all()
             .order_by('-start_time')
         )
+        if self.action == 'list':
+            queryset = filter_by_requested_ids(queryset, self.request)
+        return queryset
 
     def perform_create(self, serializer):
         store = serializer.validated_data.get('store')
@@ -1853,8 +1904,11 @@ class ProductReviewViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         review_id = instance.id
+        product = getattr(instance, 'product', None)
+        scope_clients = [product.client_id] if product is not None and product.client_id else []
+        scope_shoppings = [product.mission_id] if product is not None and product.mission_id else []
         super().perform_destroy(instance)
-        broadcast_update('reviews', action='deleted', object_id=review_id)
+        broadcast_update('reviews', action='deleted', object_id=review_id, client_ids=scope_clients, shopping_ids=scope_shoppings)
 
     # <-------- seccion 7: PS confirma existencia
     @action(detail=True, methods=['post'])
@@ -2135,7 +2189,10 @@ class ClientViewSet(viewsets.ModelViewSet):
         ]
         if self.action != 'list':
             prefetches.append(Prefetch('receipts', queryset=get_receipt_queryset()))
-        return Client.objects.prefetch_related(*prefetches).order_by('created_at', 'id')
+        queryset = Client.objects.prefetch_related(*prefetches).order_by('created_at', 'id')
+        if self.action == 'list':
+            queryset = filter_by_requested_ids(queryset, self.request)
+        return queryset
 
     @action(detail=True, methods=['get'])
     def balance(self, request, pk=None):
@@ -2231,7 +2288,7 @@ class ProductItemViewSet(viewsets.ModelViewSet):
         product_id = instance.id
         super().perform_destroy(instance)
         deactivate_empty_client_share_links(client_id, mission_id)
-        broadcast_update('products', action='deleted', object_id=product_id)
+        broadcast_update('products', action='deleted', object_id=product_id, client_ids=[client_id], shopping_ids=[mission_id])
 
 
 class StockCatalogProductViewSet(viewsets.ModelViewSet):
@@ -2429,8 +2486,9 @@ class ReceiptViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         receipt_id = instance.id
+        client_id = instance.client_id
         super().perform_destroy(instance)
-        broadcast_update('receipts', action='deleted', object_id=receipt_id)
+        broadcast_update('receipts', action='deleted', object_id=receipt_id, client_ids=[client_id], shopping_ids=[])
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -2537,8 +2595,9 @@ class ShoppingPaymentViewSet(viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         payment_id = instance.id
         client_id = instance.client_id
+        mission_id = instance.mission_id
         super().perform_destroy(instance)
-        broadcast_update('payments', action='deleted', object_id=payment_id)
+        broadcast_update('payments', action='deleted', object_id=payment_id, client_ids=[client_id], shopping_ids=[mission_id])
         broadcast_update('clients', action='updated', object_id=client_id)
 
     @action(

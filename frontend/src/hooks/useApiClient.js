@@ -1,4 +1,5 @@
 import { V, Zs } from "../utils.js";
+import { trackApiActivity } from "../apiActivity.js";
 
 export function stripHtmlText(value) {
   return String(value || "")
@@ -100,7 +101,8 @@ async function renewAccessToken() {
 
 export function useApiClient(accessToken, handleUnauthorized, onAccessTokenRenewed = () => {}) {
   const apiFetch = V.useCallback(
-    async (path, options = {}) => {
+    // Counted while it runs, so the app can show "Actualizando…".
+    (path, options = {}) => trackApiActivity(async () => {
       const { skipUnauthorizedLogout = false, ...fetchOptions } = options;
       const send = (token) => {
         const headers = { "Content-Type": "application/json" };
@@ -132,7 +134,7 @@ export function useApiClient(accessToken, handleUnauthorized, onAccessTokenRenew
       }
       if (!response.ok) throw createApiError(response, payload);
       return payload;
-    },
+    }),
     [accessToken, handleUnauthorized, onAccessTokenRenewed],
   );
 

@@ -32,6 +32,7 @@ function setup({ store = {}, server, hookToken }) {
     V: { useCallback: (fn) => fn },
     Zs: 'https://api.test',
     localStorage, fetch, FormData, console,
+    trackApiActivity: (work) => work(),
   });
   vm.runInContext(source, context);
   let loggedOut = 0;

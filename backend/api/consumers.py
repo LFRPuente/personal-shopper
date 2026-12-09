@@ -40,5 +40,7 @@ class UpdatesConsumer(AsyncWebsocketConsumer):
             'model': event.get('model'),
             'action': event.get('action', 'changed'),
             'id': event.get('id'),
+            'client_ids': event.get('client_ids') or [],
+            'shopping_ids': event.get('shopping_ids') or [],
         }
         await self.send(text_data=json.dumps(payload))

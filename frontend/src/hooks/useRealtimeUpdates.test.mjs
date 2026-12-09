@@ -8,7 +8,9 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('./useRealtimeUpdates.js', import.meta.url), 'utf8')
   .replace(/^import [\s\S]*?;\n/gm, '').replaceAll('export ', '') + '\nglobalThis.hook = useRealtimeUpdates;';
 
-function setup() {
+function setup(overrides = {}) {
+  let fakeNow = 1_000_000;
+  class FakeDate extends Date { static now() { return fakeNow; } }
   const slots = [];
   let cursor = 0;
   let pending = [];
@@ -56,24 +58,28 @@ function setup() {
     document: { addEventListener: noop, removeEventListener: noop, visibilityState: 'visible' },
     window: { addEventListener: noop, removeEventListener: noop },
     console,
+    Date: FakeDate,
   });
   vm.runInContext(source, context);
   const ref = (current) => ({ current });
   const props = {
     currentView: 'SHIPMENTS', apiFetch: async () => ({}), refreshCoreData: async () => {}, refreshSelectedClient: async () => {},
+    ...overrides,
     selectedClientIdRef: ref(null), activeMissionIdRef: ref(null), openShoppingTabsRef: ref([]),
     setHomeNeedsAttention: noop, setRequests: noop, setProductReviews: noop, setMissionReviewAlerts: noop,
     setHomeUnreadSummary: noop, setShoppingUnreadSummaryMap: noop, setStores: noop, setStoreRecommendations: noop,
   };
+  let result = null;
   const render = (accessToken) => {
     cursor = 0;
-    context.hook({ ...props, accessToken });
+    result = context.hook({ ...props, accessToken });
     const run = pending;
     pending = [];
     run.forEach((fn) => fn());
+    return result;
   };
   const flushTimers = () => { const due = timers.splice(0); due.forEach((fn) => fn && fn()); };
-  return { render, sockets, flushTimers };
+  return { render, sockets, flushTimers, advance: (ms) => { fakeNow += ms; } };
 }
 
 const tokenOf = (socket) => new URL(socket.url).searchParams.get('token');
@@ -89,4 +95,61 @@ test('after a renewal only the new session keeps a live connection', async () =>
   const openWithExpired = sockets.filter((s) => tokenOf(s) === 'expired' && !s.closed);
   assert.equal(openWithExpired.length, 0);
   assert.deepEqual(sockets.map(tokenOf), ['expired', 'renewed']);
+});
+
+async function settle(flushTimers) {
+  for (let i = 0; i < 3; i++) { flushTimers(); await new Promise((resolve) => setImmediate(resolve)); }
+}
+
+function liveSetup() {
+  const calls = { full: 0, scoped: [] };
+  const harness = setup({
+    refreshCoreData: async () => { calls.full += 1; },
+    refreshCoreScope: async (scope) => { calls.scoped.push(scope); },
+  });
+  harness.render('token');
+  const socket = harness.sockets[0];
+  socket.readyState = 1;
+  const notice = async (message) => { await socket.onmessage({ data: JSON.stringify(message) }); };
+  return { ...harness, calls, socket, notice };
+}
+
+test('a notice that names its client and shopping refreshes only those', async () => {
+  const { calls, notice, flushTimers, advance } = liveSetup();
+  advance(60_000);
+  await notice({ model: 'payments', action: 'updated', id: 5, client_ids: [7], shopping_ids: [3] });
+  await notice({ model: 'products', action: 'created', id: 9, client_ids: [8], shopping_ids: [3] });
+  await settle(flushTimers);
+  assert.equal(calls.full, 0);
+  assert.equal(calls.scoped.length, 1);
+  assert.deepEqual([...calls.scoped[0].clientIds].sort(), [7, 8]);
+  assert.deepEqual([...calls.scoped[0].shoppingIds], [3]);
+});
+
+test('a notice without details reloads everything, but not twice within 20 seconds', async () => {
+  const { calls, notice, flushTimers, advance } = liveSetup();
+  advance(60_000);
+  await notice({ model: 'clients', action: 'deleted', id: 4, client_ids: [], shopping_ids: [] });
+  await settle(flushTimers);
+  assert.equal(calls.full, 1);
+  advance(5_000);
+  await notice({ model: 'clients', action: 'deleted', id: 5, client_ids: [], shopping_ids: [] });
+  // The timer for the waiting reload is scheduled but has not come due in real terms.
+  assert.equal(calls.full, 1);
+  advance(20_000);
+  await settle(flushTimers);
+  assert.equal(calls.full, 2);
+});
+
+test('after saving, a live connection waits for the server notice instead of reloading everything', async () => {
+  const { calls, flushTimers, render, socket } = liveSetup();
+  const api = render('token');
+  api.queueCoreRefreshUnlessLive(0);
+  await settle(flushTimers);
+  assert.equal(calls.full, 0);
+  // Without a live connection the save reloads everything, as before.
+  socket.readyState = 3;
+  api.queueCoreRefreshUnlessLive(0);
+  await settle(flushTimers);
+  assert.equal(calls.full, 1);
 });
