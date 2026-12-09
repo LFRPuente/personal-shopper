@@ -6066,15 +6066,8 @@ function nh() {
                   c.jsxs("div", {
                     className: "min-w-0 flex-1",
                     children: [
-              c.jsx("p", {
-                className: "text-[10px] font-black tracking-[0.24em] uppercase text-text-sub",
-                children:
-                  publicShareType === "shipment"
-                    ? "Historial del cliente"
-                    : "Historial del cliente",
-              }),
               c.jsx("h1", {
-                className: "mt-1 text-lg font-black text-text-main dark:text-white",
+                className: "public-client-name text-[22px] leading-tight font-bold text-text-main dark:text-white",
                 children:
                   (publicClientShareData && publicClientShareData.client_name) ||
                   "Cliente",
@@ -6086,7 +6079,7 @@ function nh() {
                 children: [
                   publicShareType === "shipment" && publicFocusedShipment
                     ? `Enfoque en envio #${publicFocusedShipment.id}`
-                    : `${(publicClientShareData.shipments || []).length || 0} envios • ${(
+                    : `${(publicClientShareData.shipments || []).length || 0} envíos y ${(
                         publicClientShareData.receipts || []
                       ).length || 0} tickets`,
                 ],
@@ -6096,7 +6089,7 @@ function nh() {
               c.jsxs("p", {
                 className: "mt-1 text-xs text-text-sub dark:text-slate-400",
                 children: [
-                  `${(publicClientShareData.shipments || []).length || 0} envios`,
+                  `${(publicClientShareData.shipments || []).length || 0} ${(publicClientShareData.shipments || []).length === 1 ? "envío" : "envíos"}`,
                 ],
               }),
                     ],
@@ -6106,7 +6099,7 @@ function nh() {
                     className: `shrink-0 min-w-[116px] rounded-2xl border px-3 py-2 text-right ${publicClientBalanceTotal < 0 ? "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/20" : publicClientBalanceTotal > 0 ? "border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/20" : "border-border-light dark:border-border-dark bg-white/70 dark:bg-slate-900/60"}`,
                     children: [
                       c.jsx("p", {
-                        className: "text-[10px] font-black uppercase tracking-[0.2em] text-text-sub",
+                        className: "text-xs font-semibold text-text-sub",
                         children: "Saldo",
                       }),
                       c.jsx("p", {
@@ -6171,24 +6164,25 @@ function nh() {
                           type: "button",
                           onClick: () => setPublicExpandedShipmentId(null),
                           className:
-                            "inline-flex items-center gap-1 text-[11px] font-bold text-primary",
+                            "public-back-button inline-flex h-9 items-center gap-1 rounded-full bg-primary/10 pl-2 pr-4 text-[13px] font-semibold text-primary transition hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                           children: [
                             c.jsx("span", {
-                              className: "material-symbols-outlined text-[16px]",
-                              children: "arrow_back",
+                              className: "material-symbols-outlined text-[20px]",
+                              "aria-hidden": true,
+                              children: "chevron_left",
                             }),
-                            "Volver al historial",
+                            "Todos mis envíos",
                           ],
                         }),
                         c.jsxs("div", {
                           className: "flex items-center justify-between gap-3",
                           children: [
                             c.jsx("span", {
-                              className: "text-[10px] font-bold uppercase tracking-wide text-text-sub",
-                              children: "Status de envio",
+                              className: "text-sm font-semibold text-text-main dark:text-white",
+                              children: "Estado del envío",
                             }),
                             c.jsx("span", {
-                              className: "px-2 py-1 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-200 text-[10px] font-bold uppercase",
+                              className: "px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200 text-xs font-semibold",
                               children: getShipmentStatusLabel(
                                 publicSelectedShipment.status,
                               ),
@@ -6429,21 +6423,39 @@ function nh() {
                     publicPendingShipmentProducts.length > 0 &&
                     c.jsxs("div", {
                       className:
-                        "public-client-history-purchases order-3 rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 space-y-2",
+                        "public-client-history-purchases order-3 rounded-2xl border border-[#E8D9B5] dark:border-[#5A4A2A] bg-[#FAF4E6] dark:bg-[#2A2418] px-4 py-3 space-y-3",
                       children: [
                         c.jsxs("div", {
-                          className: "flex items-center justify-between gap-2",
+                          className: "flex items-start justify-between gap-3",
                           children: [
-                            c.jsx("h3", {
-                              className: "text-sm font-bold text-amber-900 dark:text-amber-100",
-                              children: "Compras",
+                            c.jsxs("div", {
+                              className: "flex items-start gap-2 min-w-0",
+                              children: [
+                                c.jsx("span", {
+                                  className: "material-symbols-outlined mt-0.5 text-[20px] text-[#8A6A1F] dark:text-[#E2C27A]",
+                                  "aria-hidden": true,
+                                  children: "inventory_2",
+                                }),
+                                c.jsxs("div", {
+                                  className: "min-w-0",
+                                  children: [
+                                    c.jsx("h3", {
+                                      className: "text-[15px] font-bold leading-tight text-[#4A3A12] dark:text-[#F3E3BC]",
+                                      children: "Por enviar",
+                                    }),
+                                    c.jsx("p", {
+                                      className: "mt-0.5 text-xs text-[#7A6230] dark:text-[#D8C08A]",
+                                      children: "Están en bodega. Aún no van en un envío.",
+                                    }),
+                                  ],
+                                }),
+                              ],
                             }),
                             c.jsxs("span", {
-                              className: "text-[11px] text-amber-700 dark:text-amber-300 shrink-0",
+                              className: "shrink-0 rounded-full bg-white/70 dark:bg-black/20 px-2 py-0.5 text-xs font-semibold text-[#7A6230] dark:text-[#D8C08A]",
                               children: [
                                 publicPendingShipmentProducts.length,
-                                " item",
-                                publicPendingShipmentProducts.length === 1 ? "" : "s",
+                                publicPendingShipmentProducts.length === 1 ? " producto" : " productos",
                               ],
                             }),
                           ],
@@ -6566,7 +6578,7 @@ function nh() {
                                 c.jsx("h3", {
                                   className:
                                     "text-sm font-bold text-text-main dark:text-white",
-                                  children: "Historial de envios",
+                                  children: "Historial de envíos",
                                 }),
                                 c.jsxs("p", {
                                   className: "text-[11px] text-text-sub",

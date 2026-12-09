@@ -475,7 +475,18 @@
 
 /* Shared client history stays compact on a phone and earns a two-column reading layout on desktop. */
 .public-client-history {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+.public-client-history .public-client-name {
+  letter-spacing: -0.015em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-back-button {
+    transition: none;
+  }
 }
 
 .public-client-history-shell {
