@@ -9,6 +9,12 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Horario del sistema en Settings (2026-12-09)
+
+- Pedido del usuario: el horario se elige en Settings, con America/Matamoros por defecto, en un combo con las zonas que aplican. Se guarda en `system_settings.json` junto a la media (mismo patrón que el estado del catálogo; sin tabla ni migración) vía `backend/api/system_settings.py`; `GET/PATCH /api/settings/system/` (leer con sesión; cambiar solo administrador BOTH; solo zonas de la lista).
+- Lo usan: fecha de pago automática de la primera evidencia (backend), `purchase_date` de productos nuevos, fechas de tarjeta y visor, días de envío pendiente en Clientes, gastos y la fecha de creación del envío (`frontend/src/appTimeZone.js`). El combo muestra el desfase de hoy (Matamoros UTC-6 en invierno, UTC-5 en verano).
+- Pruebas: `test_system_time_zone.py` (5) y `appTimeZone.test.mjs` (4); 58 Django y 34 Node en verde (app probada con el dispositivo en Matamoros y en Tokio).
+
 ### Release en PS 3434657 (2026-12-09 ~00:28 CST)
 
 - Autorizado por el usuario. PS y GitHub `main` en `3434657` (evidencia con sesión actual, Django 5.2.20, visor de fotos, enlaces sin costos ni precio de compra, sesión que se renueva sola, fechas en America/Matamoros). Solo backend y frontend recreados; Postgres y Redis intactos; sin migraciones.

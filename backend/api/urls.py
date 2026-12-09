@@ -30,6 +30,7 @@ from .views import (
     public_shipment_share_view,
     public_stock_catalog_view,
     public_stock_catalog_status,
+    system_settings_view,
     public_stock_catalog_order,
 )
 
@@ -79,6 +80,7 @@ urlpatterns = [
     path('shipment-share-links/', create_shipment_share_link, name='create-shipment-share-link'),
     path('public/shipment-share/<str:token>/', public_shipment_share_view, name='public-shipment-share-view'),
     path('public/stock-catalog/', public_stock_catalog_view, name='public-stock-catalog'),
+    path('settings/system/', system_settings_view, name='system-settings'),
     path('public/stock-catalog/status/', public_stock_catalog_status, name='public-stock-catalog-status'),
     path('public/stock-catalog/order/', public_stock_catalog_order, name='public-stock-catalog-order'),
     path('', include(router.urls)),

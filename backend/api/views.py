@@ -50,6 +50,7 @@ from .models import (
     StockCatalogProduct,
     StockCatalogOrder,
 )
+from .system_settings import get_system_time_zone, set_system_time_zone, system_settings_payload
 from .throttling import PublicOrderThrottle
 from .serializers import (
     ClientSerializer,
@@ -227,6 +228,19 @@ def set_public_stock_catalog_state(enabled):
         json.dump(payload, handle, ensure_ascii=False)
     temp_path.replace(PUBLIC_STOCK_CATALOG_STATE_FILE)
     return get_public_stock_catalog_state()
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsAuthenticated])
+def system_settings_view(request):
+    if request.method == 'PATCH':
+        if not user_is_admin(request.user):
+            return Response({'error': 'Solo un administrador puede cambiar el horario del sistema.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            set_system_time_zone(str(request.data.get('time_zone') or '').strip())
+        except ValueError as error:
+            return Response({'error': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(system_settings_payload())
 
 
 PUBLIC_CLIENT_SHARE_PRODUCT_STATUSES = ['ANNOTATED', 'BOUGHT', 'SHIPPED']
@@ -2821,7 +2835,7 @@ class ShipmentViewSet(viewsets.ModelViewSet):
                 )
             if first_evidence and shipment.payment_date is None:
                 payment_date = timezone.localdate(
-                    created_items[0].created_at, timezone=ZoneInfo('America/Matamoros')
+                    created_items[0].created_at, timezone=ZoneInfo(get_system_time_zone())
                 )
                 Shipment.objects.filter(pk=shipment.pk, payment_date__isnull=True).update(
                     payment_date=payment_date

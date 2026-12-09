@@ -1,11 +1,8 @@
 import { V, c, NATIVE_DROPDOWN_OPTION_STYLE } from '../utils.js';
 import { useAppServices, useLayoutProfileContext } from '../AppContext.jsx';
+import { getAppDate } from '../appTimeZone.js';
 
-const matamorosDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Matamoros', year: 'numeric', month: '2-digit', day: '2-digit' });
-const today = () => {
-  const parts = Object.fromEntries(matamorosDate.formatToParts(new Date()).map(({ type, value }) => [type, value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
-};
+const today = () => getAppDate();
 const monthBounds = (month) => [`${month}-01`, new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).toISOString().slice(0, 10)];
 const MONTH_NAMES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
 const currentYear = () => Number(today().slice(0, 4));

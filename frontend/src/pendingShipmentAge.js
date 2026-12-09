@@ -1,11 +1,6 @@
-const DAY_MS = 86400000;
+import { getAppDate } from './appTimeZone.js';
 
-export function getMatamorosDate(now = new Date()) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Matamoros', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(now).map(({ type, value }) => [type, value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
+const DAY_MS = 86400000;
 
 function calendarDay(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
@@ -14,7 +9,7 @@ function calendarDay(value) {
     ? timestamp / DAY_MS : NaN;
 }
 
-export function getPendingShipmentAge(client, today = getMatamorosDate()) {
+export function getPendingShipmentAge(client, today = getAppDate()) {
   const currentDay = calendarDay(today);
   const items = (Array.isArray(client?.products) ? client.products : [])
     .filter((product) => product && !product.shipment &&

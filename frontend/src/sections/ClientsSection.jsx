@@ -1,6 +1,7 @@
 import { V, c, MODULE_AMOUNT_FORMAT, getClientPhoneDisplay } from '../utils.js';
 import { useClientsContext } from '../AppContext.jsx';
-import { getMatamorosDate, getPendingShipmentAge } from '../pendingShipmentAge.js';
+import { getPendingShipmentAge } from '../pendingShipmentAge.js';
+import { getAppDate } from '../appTimeZone.js';
 
 export const CLIENTS_SECTION_REQUIRED_CONTEXT = [
   'clients',
@@ -176,7 +177,7 @@ const ClientsSection = V.memo(function ClientsSection(props = {}) {
   const [pendingShipmentFilter, setPendingShipmentFilter] = V.useState(false);
   const [expandedClientId, setExpandedClientId] = V.useState(null);
   const [expandedHistoryByClient, setExpandedHistoryByClient] = V.useState({});
-  const today = getMatamorosDate();
+  const today = getAppDate();
   const pendingShipmentByClient = V.useMemo(() => new Map(
     (Array.isArray(clients) ? clients : []).map((client) => [client.id, getPendingShipmentAge(client, today)]),
   ), [clients, today]);

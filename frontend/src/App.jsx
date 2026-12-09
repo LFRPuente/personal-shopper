@@ -1,4 +1,4 @@
-import { getMatamorosDate } from "./pendingShipmentAge.js";
+import { getAppDate, setAppTimeZone, subscribeAppTimeZone } from "./appTimeZone.js";
 import ShipmentPackagesSummary from './components/ShipmentPackagesSummary.jsx';
 import {
   V, c, scheduleIdleTask,
@@ -2135,7 +2135,7 @@ function nh() {
           Se.append("client", W.id);
           Se.append("name", N.name);
           Se.append("status", N.status);
-          Se.append("purchase_date", getMatamorosDate());
+          Se.append("purchase_date", getAppDate());
           N.shopping !== null
             ? Se.append("shopping", String(N.shopping))
             : Number.isInteger(glScopedShoppingId) && glScopedShoppingId > 0
@@ -5319,6 +5319,21 @@ function nh() {
       normalizeHomeDesktopLayout(J && J.profile && J.profile.home_layout),
     );
   }, [J]);
+  // System time zone from Settings (America/Matamoros by default) for every calendar day.
+  const [, setAppTimeZoneVersion] = V.useState(0);
+  V.useEffect(() => subscribeAppTimeZone(() => setAppTimeZoneVersion((version) => version + 1)), []);
+  V.useEffect(() => {
+    if (!J || !J.id) return undefined;
+    let cancelled = !1;
+    I("/settings/system/")
+      .then((data) => {
+        if (!cancelled && data) setAppTimeZone(data.time_zone);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = !0;
+    };
+  }, [J && J.id]);
   V.useEffect(
     () => () => {
       stopHomeDesktopResize(!1);

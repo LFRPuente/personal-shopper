@@ -1,6 +1,7 @@
 import { V, c, sanitizeClientCountryCodeInput } from "../utils.js";
 import { useLayoutProfileContext } from "../AppContext.jsx";
 import UserManagementModal from "../components/UserManagementModal.jsx";
+import SystemTimeZoneSetting from "../components/SystemTimeZoneSetting.jsx";
 
 const DEFAULT_BREAKDOWN_TEMPLATE =
   "DESGLOSE DE TU CUENTA:\n\n{items}\n{balance_line}\n\n*{total_label}: ${total}*\n\nPara poder pasar a caja ocupo la confirmacion de tu pago 💳 🤗\n\nTe lo puedo asegurar por 10 minutos en lo que haces transferencia.💕";
@@ -353,6 +354,7 @@ const ProfileSection = V.memo(function ProfileSection() {
               }),
             ],
           }),
+          c.jsx(SystemTimeZoneSetting, { canEdit: isBothRole }),
           isBothRole &&
             c.jsxs("div", {
               className: "profile-setting-group space-y-2",

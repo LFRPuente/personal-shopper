@@ -1,4 +1,5 @@
 import { V, c } from '../utils.js';
+import { getAppTimeZone } from '../appTimeZone.js';
 
 const displayDate = (value) => value ? value.split('-').reverse().join('/') : '';
 
@@ -7,7 +8,7 @@ export default function ShipmentPaymentDate({ shipment, onSave }) {
   const [draft, setDraft] = V.useState('');
   const [saving, setSaving] = V.useState(false);
   const cancelled = V.useRef(false);
-  const created = shipment.created_at ? new Date(shipment.created_at).toLocaleDateString('es-MX', { timeZone: 'America/Matamoros' }) : 'Sin fecha';
+  const created = shipment.created_at ? new Date(shipment.created_at).toLocaleDateString('es-MX', { timeZone: getAppTimeZone() }) : 'Sin fecha';
   const title = `Creado: ${created}. ${shipment.payment_date ? `Pago: ${displayDate(shipment.payment_date)}.` : 'Pago pendiente; el reporte usa la fecha de creación.'} Editar fecha de pago.`;
   const label = shipment.payment_date ? `Pago: ${displayDate(shipment.payment_date)}` : `Creado: ${created}`;
   const finish = async () => {
