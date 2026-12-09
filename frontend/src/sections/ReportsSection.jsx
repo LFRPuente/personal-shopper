@@ -5,19 +5,17 @@ import {
   useShoppingsContext,
 } from '../AppContext.jsx';
 import { downloadGeneralCsv } from '../reportWorkbook.js';
+import { getAppDate } from '../appTimeZone.js';
 
-const dateOnly = (date) => date.toISOString().slice(0, 10);
-const monthStart = () => {
-  const now = new Date();
-  return dateOnly(new Date(now.getFullYear(), now.getMonth(), 1));
-};
+// Default range: from the 1st of this month to today, on the system calendar.
+const monthStart = () => `${getAppDate().slice(0, 8)}01`;
 
 const ReportsSection = V.memo(function ReportsSection() {
   const { missions } = useShoppingsContext();
   const { users, isDesktopLayout } = useLayoutProfileContext();
   const { apiFetch, notifySuccess, notifyInfo, notifyError } = useAppServices();
   const [startDate, setStartDate] = V.useState(monthStart());
-  const [endDate, setEndDate] = V.useState(dateOnly(new Date()));
+  const [endDate, setEndDate] = V.useState(getAppDate());
   const [generating, setGenerating] = V.useState(false);
   const generateReport = async () => {
     if (startDate && endDate && startDate > endDate) return notifyError('El rango de fechas no es valido.');

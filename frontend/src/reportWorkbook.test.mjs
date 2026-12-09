@@ -70,3 +70,11 @@ test('two boxes produce exactly two independent report rows in the shared paymen
   assert.equal(getShipmentReportRows([shipment]).length, 1);
   assert.equal(JSON.stringify(dual), initial);
 });
+
+test('a shipment created at night counts on its Matamoros day, not the next UTC day', () => {
+  // 31 Oct 2026 at 9:30 pm in Matamoros is 1 Nov 03:30 UTC.
+  const lateNight = { id: 9, client_name: 'Late', created_at: '2026-11-01T03:30:00Z', payment_date: null };
+  assert.equal(getShipmentReportDate(lateNight), '2026-10-31');
+  assert.equal(isShipmentInReportRange(lateNight, '2026-10-01', '2026-10-31'), true);
+  assert.equal(isShipmentInReportRange(lateNight, '2026-11-01', '2026-11-30'), false);
+});

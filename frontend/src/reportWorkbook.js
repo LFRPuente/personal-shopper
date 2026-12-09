@@ -1,4 +1,5 @@
 import { getShipmentPackages } from './shipmentPackages.js';
+import { getAppDate } from './appTimeZone.js';
 
 const esc = (value) =>
   String(value ?? '')
@@ -23,10 +24,13 @@ const discountMultiplier = (product, mission) => {
 const reportProducts = (mission) => (mission.products || []).filter((product) => String(product?.status || '').toUpperCase() !== 'IN_REVIEW');
 const discountedAmount = (value, product, mission) => amount(Number(value ?? 0) * discountMultiplier(product, mission));
 
+// A plain YYYY-MM-DD is already a calendar day; a timestamp becomes its day in the system time zone
+// (otherwise anything after 6 pm in Matamoros would count as the next day).
 const dateOnly = (value) => {
   if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return String(value);
   const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  return Number.isFinite(parsed.getTime()) ? getAppDate(parsed) : String(value).slice(0, 10);
 };
 
 export const getShipmentReportDate = (shipment) => shipment.payment_date || dateOnly(shipment.created_at);

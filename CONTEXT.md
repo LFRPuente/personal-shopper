@@ -9,6 +9,12 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Reportes por día del sistema y respaldo de fotos (2026-12-09)
+
+- Reportes: el rango por defecto (1.º del mes a hoy) y el día de cada envío/shopping/gasto usaban `toISOString()` (UTC); lo creado después de las 18:00 en Matamoros contaba como día siguiente y podía quedar fuera del rango (al usuario ya le pasó). Ahora usan el horario del sistema (`getAppDate`). Prueba nueva en `reportWorkbook.test.mjs`; 35 Node en verde con el dispositivo en Matamoros, UTC y Tokio.
+- Fotos: confirmado que las 3,765 rutas de la base de PS existen en `/Volumes/Seagate20TB/personal_shopper_media/ps` (Dev: 3,337 en `.../dev`), sin volúmenes Docker sobrantes. El respaldo nocturno (`/Users/homeserver/docker/backups/scripts/backup-databases.sh`, 3:45) ahora copia también esas fotos con `rsync -a` incremental y sin borrar a `/Volumes/HDD_ORANGE4TB/Backup_Docker_DB/files/personal-shopper-media/ps` (copia inicial verificada: 4,752 archivos, mismos nombres y tamaños). Copia del script anterior: `/Users/homeserver/backups/backup-databases.sh.before-ps-media-20261209`.
+- Decisiones: las `purchase_date` viejas se quedan como están; el interruptor del catálogo se queda como está.
+
 ### Horario del sistema en Settings (2026-12-09)
 
 - Pedido del usuario: el horario se elige en Settings, con America/Matamoros por defecto, en un combo con las zonas que aplican. Se guarda en `system_settings.json` junto a la media (mismo patrón que el estado del catálogo; sin tabla ni migración) vía `backend/api/system_settings.py`; `GET/PATCH /api/settings/system/` (leer con sesión; cambiar solo administrador BOTH; solo zonas de la lista).
