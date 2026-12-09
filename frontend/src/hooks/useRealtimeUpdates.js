@@ -251,8 +251,11 @@ export function useRealtimeUpdates({
       }
     };
 
+    // Each run of this effect owns its connection: once the session changes, the old
+    // run must not reconnect, even if its socket reports the close after the new run started.
+    let runStopped = false;
     const connect = () => {
-      if (wsStoppedRef.current) return;
+      if (runStopped || wsStoppedRef.current) return;
       const socket = new WebSocket(
         `${WS_UPDATES_URL}?token=${encodeURIComponent(accessToken)}`,
       );
@@ -400,7 +403,7 @@ export function useRealtimeUpdates({
       socket.onclose = () => {
         wsHeartbeatTimerRef.current && clearInterval(wsHeartbeatTimerRef.current);
         wsHeartbeatTimerRef.current = null;
-        if (wsStoppedRef.current) return;
+        if (runStopped || wsStoppedRef.current) return;
         reconnectAttempt += 1;
         const delay = Math.min(5000, 1000 * reconnectAttempt);
         wsReconnectTimerRef.current = setTimeout(connect, delay);
@@ -408,7 +411,10 @@ export function useRealtimeUpdates({
     };
 
     connect();
-    return closeSocket;
+    return () => {
+      runStopped = true;
+      closeSocket();
+    };
   }, [
     accessToken,
     currentView,
