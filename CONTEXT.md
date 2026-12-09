@@ -9,6 +9,16 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Bloque de velocidad y enlace de clientas (2026-12-09) — en Dev, sin producción
+
+- Decisión del usuario: no subir nada a producción hasta terminar todo el bloque. PS sigue en `2a6f342`; Dev tiene todo lo siguiente.
+- Fase 1: los avisos en tiempo real incluyen `client_ids`/`shopping_ids` (`realtime_scope` en `views.py`) y las listas aceptan `?ids=`; la app refresca solo lo afectado (`scopedRefresh.js`). Causa raíz encontrada: el chequeo cada 12 s recargaba `clients/` y `shoppings/` completos en cada dispositivo; ahora solo si la conexión está caída o cada 15 min. Los pagos ya avisan a los demás dispositivos. Verificado en Dev con un pago de prueba creado y borrado: saldo correcto y pantalla idéntica a una recarga completa.
+- Fase 2: listas más rápidas con el mismo contenido (huella idéntica): clientas 1.58→0.87 s (151→7 consultas), shoppings 1.29→0.35 s (297→5).
+- Fase 3: miniaturas WebP 640 px en `/media/thumbs/<ruta>.webp` (`api/thumbnails.py`), creadas al primer uso o con `python manage.py make_thumbnails` (Dev: 3,678 en 5.5 min, ~29 KB cada una, sin errores); tarjetas, galerías y enlace de clientas las usan con respaldo a la original. Originales intactos. En PS conviene correr `make_thumbnails` con `nice` tras desplegar.
+- Pedidos del usuario: «Actualizando» discreto junto al botón de refrescar; enlace de clienta con visor de flechas (nombre, día del shopping, precio que paga), rediseño (Plus Jakarta Sans solo en el enlace, sin etiquetas en mayúsculas, botón «Todos mis envíos») y sección «Por enviar» («Están en bodega. Aún no van en un envío.»).
+- Memoria: con los cambios el backend de Dev usa ~250–370 MB (antes ~570); intercambio 2.3/3 GB. No se agregaron procesos; `mem_limit: ${BACKEND_MEM_LIMIT:-1g}` en `docker-compose.yml` probado en Dev sin reinicios.
+- Pruebas: 68 Django y 49 Node en verde; sin migraciones.
+
 ### Dónde viven los respaldos (2026-12-09)
 
 - Discos: `/Volumes/Seagate20TB` (externo, fotos originales de PS y Dev) y `/Volumes/HDD_ORANGE4TB` (externo, otro disco físico, respaldos). El disco interno de la Mac no debe ser el único lugar de ningún respaldo.
