@@ -9,6 +9,12 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Dónde viven los respaldos (2026-12-09)
+
+- Discos: `/Volumes/Seagate20TB` (externo, fotos originales de PS y Dev) y `/Volumes/HDD_ORANGE4TB` (externo, otro disco físico, respaldos). El disco interno de la Mac no debe ser el único lugar de ningún respaldo.
+- Base de PS: diaria 3:45 en `/Volumes/HDD_ORANGE4TB/Backup_Docker_DB/postgres/personal-shopper/` (18 días). Fotos de PS: `/Volumes/HDD_ORANGE4TB/Backup_Docker_DB/files/personal-shopper-media/ps/`.
+- Respaldos de despliegues y de Dev: se crean en `/Users/homeserver/backups/personal-shopper-{prod,dev}/` y además se copian a `/Volumes/HDD_ORANGE4TB/Backup_Docker_DB/files/personal-shopper-releases/{prod,dev}/` (permisos 700; contienen `.env`). Regla: en cada despliegue copiar el respaldo nuevo a esa carpeta externa y verificarlo.
+
 ### Diagnóstico de velocidad (2026-12-09) — plan propuesto, sin implementar
 
 - Medido en PS (solo lecturas): tiempo de servidor `clients/` 3.9 s (4.5 MB), `shoppings/` 4.1 s (3.4 MB), `payments/` 0.95 s, `receipts/` 9.6 s (~8,300 consultas, 33 MB) y `products/` 2.0 s (~500 consultas, 41 MB); la app no pide nunca las listas completas de `receipts/` ni `products/`. Cloudflare ya comprime (br).
