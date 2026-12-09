@@ -1,4 +1,4 @@
-import { localDateValue } from "./localDate.js";
+import { getMatamorosDate } from "./pendingShipmentAge.js";
 import ShipmentPackagesSummary from './components/ShipmentPackagesSummary.jsx';
 import {
   V, c, scheduleIdleTask,
@@ -2135,7 +2135,7 @@ function nh() {
           Se.append("client", W.id);
           Se.append("name", N.name);
           Se.append("status", N.status);
-          Se.append("purchase_date", localDateValue());
+          Se.append("purchase_date", getMatamorosDate());
           N.shopping !== null
             ? Se.append("shopping", String(N.shopping))
             : Number.isInteger(glScopedShoppingId) && glScopedShoppingId > 0

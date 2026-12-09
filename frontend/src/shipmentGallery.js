@@ -1,10 +1,12 @@
-// Dates arrive as YYYY-MM-DD; read them as a local day so Mexico does not show the day before.
+// The whole system runs on America/Matamoros. A plain YYYY-MM-DD is already that calendar day;
+// a timestamp (the shopping start) is shown as the Matamoros day it happened on.
 export function formatShipmentProductDate(value) {
   const raw = String(value || '').trim();
   if (!raw) return '';
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const date = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(raw);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString();
+  const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12)) : new Date(raw);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, { timeZone: match ? 'UTC' : 'America/Matamoros' });
 }
 
 // Every product photo of one shipment, in the order shown, for browsing in the large viewer.

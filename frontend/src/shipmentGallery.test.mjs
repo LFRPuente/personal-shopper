@@ -9,7 +9,7 @@ const helpers = {
 };
 
 test('a purchase date stays on the same calendar day in Mexico, in the same format as the cards', () => {
-  assert.equal(formatShipmentProductDate('2026-12-08'), new Date(2026, 11, 8).toLocaleDateString());
+  assert.equal(formatShipmentProductDate('2026-12-08'), new Date(Date.UTC(2026, 11, 8, 12)).toLocaleDateString(undefined, { timeZone: 'UTC' }));
   assert.equal(formatShipmentProductDate(''), '');
   assert.equal(formatShipmentProductDate('no es fecha'), '');
 });
@@ -41,5 +41,12 @@ test('the viewer date matches the card: the shopping day wins over the saved pur
   const [entry] = buildShipmentProductGallery([
     { id: 9, image: '/media/x.jpg', charged_price: '10', purchase_date: '2026-11-06', shopping_date: shoppingStart },
   ], helpers);
-  assert.equal(entry.dateLabel, new Date(shoppingStart).toLocaleDateString());
+  assert.equal(entry.dateLabel, new Date(shoppingStart).toLocaleDateString(undefined, { timeZone: 'America/Matamoros' }));
+});
+
+test('a shopping that starts late at night in Matamoros keeps its Matamoros day on any device', () => {
+  // 5 Nov 2026 at 9:30 pm in Matamoros is already 6 Nov in UTC.
+  const lateStart = '2026-11-06T03:30:00Z';
+  const expected = new Date(Date.UTC(2026, 10, 5, 12)).toLocaleDateString(undefined, { timeZone: 'UTC' });
+  assert.equal(formatShipmentProductDate(lateStart), expected);
 });

@@ -1,5 +1,5 @@
 import ShipmentInternalComment from '../components/ShipmentInternalComment.jsx';
-import { buildShipmentProductGallery } from '../shipmentGallery.js';
+import { buildShipmentProductGallery, formatShipmentProductDate } from '../shipmentGallery.js';
 import {
   V,
   c,
@@ -350,9 +350,9 @@ function ShipmentProductsGrid({
                                 c.jsx('span', {
                                   className:
                                     'inline-flex shrink-0 rounded-full bg-slate-800/95 px-1.5 py-0.5 text-[9px] font-semibold text-slate-200',
-                                  children: new Date(
+                                  children: formatShipmentProductDate(
                                     product.shopping_date || product.mission_date,
-                                  ).toLocaleDateString(),
+                                  ),
                                 }),
                             ],
                           }),
