@@ -35,6 +35,7 @@ function setup(overrides = {}) {
     },
   };
   const sockets = [];
+  const intervals = [];
   const timers = [];
   class FakeSocket {
     constructor(url) { this.url = url; this.closed = false; sockets.push(this); }
@@ -53,7 +54,7 @@ function setup(overrides = {}) {
     WebSocket: FakeSocket,
     setTimeout: (fn) => { timers.push(fn); return timers.length; },
     clearTimeout: (id) => { if (id) timers[id - 1] = null; },
-    setInterval: () => 0,
+    setInterval: (fn) => { intervals.push(fn); return intervals.length; },
     clearInterval: noop,
     document: { addEventListener: noop, removeEventListener: noop, visibilityState: 'visible' },
     window: { addEventListener: noop, removeEventListener: noop },
@@ -79,7 +80,8 @@ function setup(overrides = {}) {
     return result;
   };
   const flushTimers = () => { const due = timers.splice(0); due.forEach((fn) => fn && fn()); };
-  return { render, sockets, flushTimers, advance: (ms) => { fakeNow += ms; } };
+  const tickIntervals = async () => { for (const fn of intervals) if (fn) await fn(); };
+  return { render, sockets, flushTimers, tickIntervals, advance: (ms) => { fakeNow += ms; } };
 }
 
 const tokenOf = (socket) => new URL(socket.url).searchParams.get('token');
@@ -151,5 +153,22 @@ test('after saving, a live connection waits for the server notice instead of rel
   socket.readyState = 3;
   api.queueCoreRefreshUnlessLive(0);
   await settle(flushTimers);
+  assert.equal(calls.full, 1);
+});
+
+test('the 12-second check no longer reloads everything while the live connection is up', async () => {
+  const { calls, flushTimers, tickIntervals, socket, advance } = liveSetup();
+  for (let i = 0; i < 5; i++) { advance(12_000); await tickIntervals(); await settle(flushTimers); }
+  assert.equal(calls.full, 0);
+  // Connection down: the check reloads everything, as before.
+  socket.readyState = 3;
+  advance(12_000); await tickIntervals(); await settle(flushTimers);
+  assert.equal(calls.full, 1);
+});
+
+test('even with a live connection, a full safety reload happens every 15 minutes', async () => {
+  const { calls, flushTimers, tickIntervals, advance } = liveSetup();
+  advance(15 * 60 * 1000 + 1);
+  await tickIntervals(); await settle(flushTimers);
   assert.equal(calls.full, 1);
 });

@@ -533,7 +533,10 @@ export function useRealtimeUpdates({
       if (realtimeCatchupInFlightRef.current) return;
       realtimeCatchupInFlightRef.current = !0;
       try {
-        queueCoreRefresh(0);
+        // With a live connection the server's notices keep the lists current, so the full
+        // reload only runs when the connection is down or as the periodic safety reload.
+        const safetyDue = Date.now() - lastFullRefreshAtRef.current > FULL_REFRESH_SAFETY_MS;
+        if (!isRealtimeLive() || safetyDue) queueCoreRefresh(0);
         const missionId = Number(activeMissionIdRef.current || 0);
         if (missionId > 0) {
           const [summary, reviews] = await Promise.all([
