@@ -2,6 +2,14 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Safety net: Postgres closes any connection left idle (not in a query) for too long,
+    # so leaked connections can never pile up to max_connections again (incident 2026-12-14).
+    command:
+      - postgres
+      - -c
+      - idle_session_timeout=${POSTGRES_IDLE_SESSION_TIMEOUT:-5min}
+      - -c
+      - idle_in_transaction_session_timeout=${POSTGRES_IDLE_IN_TX_TIMEOUT:-5min}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-personal_shopper}
       POSTGRES_USER: ${POSTGRES_USER:-personal_shopper}
@@ -52,7 +60,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-personal_shopper}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-      DB_CONN_MAX_AGE: ${DB_CONN_MAX_AGE:-60}
+      DB_CONN_MAX_AGE: ${DB_CONN_MAX_AGE:-0}
       CHANNEL_LAYER_BACKEND: ${CHANNEL_LAYER_BACKEND:-inmemory}
       REDIS_URL: redis://redis:6379/0
     volumes:

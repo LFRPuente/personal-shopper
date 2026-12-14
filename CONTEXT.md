@@ -9,9 +9,18 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
-### Ajustes posteriores en Dev, sin PS (2026-12-09 tarde)
+### Login caído por conexiones a Postgres (2026-12-14) — corregido en PS y Dev
 
-- En Dev, pendientes de autorización para PS (commits `8f4c5e7`..`HEAD`): el visor oculta los globos (contador, precio, nombre y fecha) y muestra un círculo de carga hasta que aparece la foto; la X siempre se ve. «Por enviar» dice solo «Están en bodega.». En el envío del enlace dice «N Productos» a la izquierda (sin «items»), con una tarjeta por fila en teléfonos angostos (<420 px) para que los precios no se corten.
+- PS rechazaba todo (login 500) con `FATAL: sorry, too many clients already`: 100 conexiones `idle` del backend. Bajo Daphne/ASGI las conexiones persistentes (`DB_CONN_MAX_AGE=5`) quedan en hilos del pool y nunca se cierran.
+- Corrección: `DB_CONN_MAX_AGE=0` (por defecto en `settings.py`, `docker-compose.yml`, `.env` y `dev.env`) + `CONN_HEALTH_CHECKS`, y en Postgres `idle_session_timeout=5min` e `idle_in_transaction_session_timeout=5min` como red de seguridad. No volver a subir `DB_CONN_MAX_AGE` mientras se use Daphne.
+- Se aplicó primero de emergencia en PS (backend construido sin commit) y después se alineó PS y Dev en el mismo commit. Prueba: 1500 peticiones / 60 en paralelo, todas 200, pico 46 conexiones y vuelve a 1. Detalle: `docs/incident-20261214-login-too-many-clients.md`.
+
+### Ajustes posteriores (2026-12-09 tarde) — publicados en PS
+
+- Publicado en PS con autorización del usuario: release `5fca09b`, también en GitHub main. Respaldo `/Users/homeserver/backups/personal-shopper-prod/release-20261209T185240Z/` con copia idéntica en HDD_ORANGE4TB; imágenes previas `before-release-896fc77`. Conteos y 18 consultas de la API idénticos antes/después. Backend con límite de 1.5 GiB (~310 MB al arrancar), sin errores. Enlace verificado en móvil: «Están en bodega.», «21 Productos».
+- Dev apagado a petición del usuario (contenedores detenidos con `docker stop`, sin borrar volúmenes; política `unless-stopped`, así que no arrancan solos). Para usarlo otra vez: `./scripts/dev-up.sh`.
+- Revisión automática del respaldo nocturno de fotos programada para el 2026-12-10 a las 9:00 (tarea `ps-revisar-respaldo-fotos`, solo lectura).
+- Cambios incluidos (commits `8f4c5e7`..`5fca09b`): el visor oculta los globos (contador, precio, nombre y fecha) y muestra un círculo de carga hasta que aparece la foto; la X siempre se ve. «Por enviar» dice solo «Están en bodega.». En el envío del enlace dice «N Productos» a la izquierda (sin «items»), con una tarjeta por fila en teléfonos angostos (<420 px) para que los precios no se corten.
 - Prueba de carga en Dev (`load4.mjs` en el scratchpad): 4 usuarias durante 20 min, unas 4 veces el ritmo real. Hubo 4,722 solicitudes, 133 pagos de prueba creados y borrados (todos 204, sin sobrantes), WebSocket estable (2,126 avisos, 1 reconexión). Todos los errores fueron archivos «._» de macOS que la app nunca pide. Memoria: pico de 796 MB cuando las 4 abrieron la app a la vez (listas completas); después estable en ~550 MB, sin crecer. CPU promedio 12 %. Por eso `mem_limit` subió de 1g a `1536m` (la VM de Docker tiene 8.2 GB; los contenedores usan ~6 GB). PS seguía con 1 GiB y usaba ~610–650 MB con uso real.
 
 ### Bloque de velocidad y enlace de clientas (2026-12-09) — publicado en PS

@@ -41,7 +41,11 @@ def build_postgres_config():
             'PASSWORD': unquote(parsed.password or ''),
             'HOST': parsed.hostname or '',
             'PORT': str(parsed.port or 5432),
-            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),
+            # 0 = close the connection after every request. Under Daphne/ASGI, persistent
+            # connections live in worker threads and are never closed, which filled Postgres
+            # ("too many clients") on 2026-12-14. See docs/incident-20261214-login-too-many-clients.md
+            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '0')),
+            'CONN_HEALTH_CHECKS': True,
             'OPTIONS': {
                 'connect_timeout': int(os.getenv('POSTGRES_CONNECT_TIMEOUT', '10')),
             },
@@ -66,7 +70,9 @@ def build_postgres_config():
         'PASSWORD': required_vars['POSTGRES_PASSWORD'],
         'HOST': required_vars['POSTGRES_HOST'],
         'PORT': os.getenv('POSTGRES_PORT', '5432').strip() or '5432',
-        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),
+        # 0 = close the connection after every request (see note above / incident doc).
+        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '0')),
+        'CONN_HEALTH_CHECKS': True,
         'OPTIONS': {
             'connect_timeout': int(os.getenv('POSTGRES_CONNECT_TIMEOUT', '10')),
         },
