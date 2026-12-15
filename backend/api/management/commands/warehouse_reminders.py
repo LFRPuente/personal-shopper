@@ -9,25 +9,24 @@ from django.utils import timezone
 
 from api.models import Client, UserProfile
 from api.system_settings import (
-    DEFAULT_REMINDER_DAY, DEFAULT_REMINDER_TIME, warehouse_reminder_schedule,
+    DEFAULT_REMINDER_DAY, DEFAULT_REMINDER_TIME, get_system_time_zone, warehouse_reminder_schedule,
     warehouse_reminders_available, warehouse_reminders_enabled,
 )
 from api.views import _send_waha_text_with_profile, build_public_client_share_url, get_or_create_client_history_link
 from api.warehouse_reminders import SENT, chat_id_for, deliver, eligible_clients, message_for
 
-LOCAL_ZONE = ZoneInfo('America/Matamoros')
-
 
 def scheduled_slot(now, day=DEFAULT_REMINDER_DAY, start=DEFAULT_REMINDER_TIME):
-    today = now.astimezone(LOCAL_ZONE).date()
+    zone = ZoneInfo(get_system_time_zone())
+    today = now.astimezone(zone).date()
     scheduled_time = clock_time.fromisoformat(start)
     for date in (today, today - timedelta(days=1)):
         if date.weekday() != day:
             continue
-        scheduled = datetime.combine(date, scheduled_time, LOCAL_ZONE)
+        scheduled = datetime.combine(date, scheduled_time, zone)
         instant = scheduled.astimezone(utc_timezone.utc)
         # Skip wall-clock times that do not exist when clocks move forward.
-        if instant.astimezone(LOCAL_ZONE).replace(tzinfo=None) != scheduled.replace(tzinfo=None):
+        if instant.astimezone(zone).replace(tzinfo=None) != scheduled.replace(tzinfo=None):
             continue
         if timedelta(0) <= now.astimezone(utc_timezone.utc) - instant < timedelta(minutes=5):
             return scheduled
@@ -58,7 +57,7 @@ class Command(BaseCommand):
             return
 
         if not options['serve']:
-            today = timezone.now().astimezone(LOCAL_ZONE).date()
+            today = timezone.now().astimezone(ZoneInfo(get_system_time_zone())).date()
             candidates = [(client.pk, max(days), len(days)) for client, days in eligible_clients(today)
                           if chat_id_for(client, None)]
             for client_id, oldest, count in candidates:
@@ -80,7 +79,7 @@ class Command(BaseCommand):
         if not profile or not profile.waha_api_url or not profile.waha_session:
             raise CommandError('La cuenta programada necesita una sesión WAHA configurada.')
 
-        self.stdout.write('Programador listo. Hora de Matamoros; horario de Configuración del sistema.')
+        self.stdout.write('Programador listo. Horario y zona de Configuración del sistema.')
         last_run = None
         while True:
             now = timezone.now()
@@ -88,7 +87,7 @@ class Command(BaseCommand):
             if slot and slot != last_run and warehouse_reminders_enabled():
                 close_old_connections()
                 last_run = slot
-                self.send_batch(now.astimezone(LOCAL_ZONE).date(), profile)
+                self.send_batch(now.astimezone(slot.tzinfo).date(), profile)
                 close_old_connections()
             time.sleep(30)
 

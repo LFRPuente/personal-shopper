@@ -158,9 +158,9 @@ export default function SystemTimeZoneSetting({ canEdit }) {
           c.jsxs('div', {
             children: [
               c.jsx('h3', { className: 'text-sm font-bold text-slate-800 dark:text-slate-100', children: 'Avisos automáticos de bodega' }),
-              c.jsx('p', {
+              !remindersAvailable && c.jsx('p', {
                 className: 'mt-1 text-xs text-slate-600 dark:text-slate-300',
-                children: remindersAvailable ? 'Horario semanal · Hora de Matamoros' : 'Disponible en PS.',
+                children: 'Disponible en PS.',
               }),
             ],
           }),

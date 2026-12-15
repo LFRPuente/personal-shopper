@@ -9,10 +9,17 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
-### Horario editable para avisos de bodega (Dev)
+### Zona de los avisos de bodega (Dev)
+
+- Se retira la leyenda de Matamoros del bloque de avisos. El programador consulta la zona de Configuración del sistema al evaluar el día y la hora. La vista previa usa la misma zona. PS queda en el release anterior hasta la promoción.
+
+### Horario editable para avisos de bodega (PS)
 
 - El interruptor sigue en Configuración del sistema. En PS los administradores pueden guardar día y hora del envío semanal, incluso con el interruptor apagado. Por defecto viernes 21:00 hora de Matamoros, conservando la ventana existente de cinco minutos. Guardar el horario no enciende el programador.
 - El servicio lee el horario en cada comprobación sin reiniciarse. Dev sigue sin programador. El ajuste se guarda en la configuración del sistema, sin migración ni cambios al registro de avisos enviados.
+
+- Publicado el 2026-12-15 con autorización. HEAD, GitHub `origin/main`, PS y Dev en `f35eceb`. Configuración mostró el mismo commit en ambos entornos en Chromium con API simulada. Las 16 pruebas Django pasaron en Dev. Se publicaron frontend, backend y programador de PS. El backend y el programador leen avisos activos los viernes a las 21:00 de Matamoros. Sin migraciones, sin envíos de prueba y sin reiniciar Postgres ni Redis de PS. PS respondió HTTP 200 después del despliegue.
+- Dev apagado después de verificar la versión, con sus cuatro contenedores detenidos y sus volúmenes conservados. Dev sigue sin programador. No queda promoción pendiente.
 
 ### Cierre operativo (2026-12-15) — avisos semanales de bodega
 

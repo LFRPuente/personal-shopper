@@ -59,6 +59,15 @@ class WarehouseReminderTests(TestCase):
         self.assertFalse(in_weekly_window(datetime(2026, 12, 18, 21, 0, tzinfo=zone), 2, '19:35'))
         self.assertTrue(in_weekly_window(datetime(2026, 12, 19, 0, 1, tzinfo=zone), 4, '23:59'))
 
+    @patch('api.management.commands.warehouse_reminders.get_system_time_zone')
+    def test_schedule_follows_system_zone_changes(self, get_zone):
+        now = datetime(2026, 7, 17, 21, tzinfo=ZoneInfo('America/Matamoros'))
+        get_zone.return_value = 'America/Matamoros'
+        self.assertTrue(in_weekly_window(now))
+        get_zone.return_value = 'America/Monterrey'
+        self.assertFalse(in_weekly_window(now))
+        self.assertTrue(in_weekly_window(now + timedelta(hours=1)))
+
     def test_templates_keep_age_groups_and_link(self):
         text = message_for('Prueba 1234', [62, 52, 32], 'https://ps.example/share/client/demo/')
         self.assertIn('¡Hola, Prueba!', text)
