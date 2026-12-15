@@ -7,6 +7,14 @@ import {
   setAppTimeZone,
 } from '../appTimeZone.js';
 
+const REMINDER_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const scheduleInputClass = 'mt-1 w-full min-w-0 rounded-xl border border-border-light bg-white px-2.5 py-2 text-sm text-slate-800 dark:border-border-dark dark:bg-slate-900 dark:text-slate-100';
+
+const readSchedule = (data) => ({
+  day: data.warehouse_reminder_day ?? 4,
+  time: data.warehouse_reminder_time ?? '21:00',
+});
+
 // Settings card: the time zone the whole system uses for calendar days.
 // Everyone sees it; only an administrator can change it.
 export default function SystemTimeZoneSetting({ canEdit }) {
@@ -17,6 +25,9 @@ export default function SystemTimeZoneSetting({ canEdit }) {
   const [remindersAvailable, setRemindersAvailable] = V.useState(false);
   const [remindersEnabled, setRemindersEnabled] = V.useState(false);
   const [savingReminders, setSavingReminders] = V.useState(false);
+  const [savedSchedule, setSavedSchedule] = V.useState({ day: 4, time: '21:00' });
+  const [schedule, setSchedule] = V.useState(savedSchedule);
+
 
   V.useEffect(() => {
     let cancelled = false;
@@ -27,6 +38,9 @@ export default function SystemTimeZoneSetting({ canEdit }) {
         setTimeZone(setAppTimeZone(data.time_zone));
         setRemindersAvailable(data.warehouse_reminders_available === true);
         setRemindersEnabled(data.warehouse_reminders_enabled === true);
+        const settingsSchedule = readSchedule(data);
+        setSavedSchedule(settingsSchedule);
+        setSchedule(settingsSchedule);
       })
       .catch(() => {});
     return () => {
@@ -69,6 +83,32 @@ export default function SystemTimeZoneSetting({ canEdit }) {
       notifySuccess(data.warehouse_reminders_enabled ? 'Avisos de bodega activados.' : 'Avisos de bodega pausados.');
     } catch (error) {
       notifyError(error.message || 'No se pudo actualizar el envío automático.');
+    } finally {
+      setSavingReminders(false);
+    }
+  };
+
+  const canSchedule = canEdit && remindersAvailable && !savingReminders;
+  const scheduleChanged = schedule.day !== savedSchedule.day || schedule.time !== savedSchedule.time;
+
+  const saveReminderSchedule = async (event) => {
+    event.preventDefault();
+    if (!canSchedule || !scheduleChanged || !schedule.time) return;
+    setSavingReminders(true);
+    try {
+      const data = await apiFetch('/settings/system/', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          warehouse_reminder_day: schedule.day,
+          warehouse_reminder_time: schedule.time,
+        }),
+      });
+      const settingsSchedule = readSchedule(data);
+      setSavedSchedule(settingsSchedule);
+      setSchedule(settingsSchedule);
+      notifySuccess('Horario de avisos actualizado.');
+    } catch (error) {
+      notifyError(error.message || 'No se pudo guardar el horario de avisos.');
     } finally {
       setSavingReminders(false);
     }
@@ -120,7 +160,7 @@ export default function SystemTimeZoneSetting({ canEdit }) {
               c.jsx('h3', { className: 'text-sm font-bold text-slate-800 dark:text-slate-100', children: 'Avisos automáticos de bodega' }),
               c.jsx('p', {
                 className: 'mt-1 text-xs text-slate-600 dark:text-slate-300',
-                children: remindersAvailable ? 'Viernes a las 9:00 p. m. · Hora de Matamoros' : 'Disponible en PS.',
+                children: remindersAvailable ? 'Horario semanal · Hora de Matamoros' : 'Disponible en PS.',
               }),
             ],
           }),
@@ -135,6 +175,45 @@ export default function SystemTimeZoneSetting({ canEdit }) {
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
               : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`,
             children: remindersEnabled ? 'Encendido' : 'Apagado',
+          }),
+        ],
+      }),
+      c.jsxs('form', {
+        className: 'grid grid-cols-2 items-end gap-2',
+        onSubmit: saveReminderSchedule,
+        children: [
+          c.jsxs('label', {
+            className: 'min-w-0 text-xs font-semibold text-slate-700 dark:text-slate-200',
+            children: [
+              'Día de envío',
+              c.jsx('select', {
+                value: schedule.day,
+                disabled: !canSchedule,
+                onChange: (event) => setSchedule({ ...schedule, day: Number(event.target.value) }),
+                className: scheduleInputClass,
+                children: REMINDER_DAYS.map((label, day) => c.jsx('option', { value: day, children: label }, day)),
+              }),
+            ],
+          }),
+          c.jsxs('label', {
+            className: 'min-w-0 text-xs font-semibold text-slate-700 dark:text-slate-200',
+            children: [
+              'Hora de envío',
+              c.jsx('input', {
+                type: 'time',
+                required: true,
+                value: schedule.time,
+                disabled: !canSchedule,
+                onChange: (event) => setSchedule({ ...schedule, time: event.target.value }),
+                className: scheduleInputClass,
+              }),
+            ],
+          }),
+          canEdit && remindersAvailable && c.jsx('button', {
+            type: 'submit',
+            disabled: !canSchedule || !scheduleChanged || !schedule.time,
+            className: 'col-span-2 justify-self-end rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50',
+            children: 'Guardar horario de avisos',
           }),
         ],
       }),

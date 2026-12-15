@@ -4,11 +4,15 @@ Stores the operating time zone and the switch for scheduled warehouse reminders.
 """
 import fcntl
 import json
+import re
 from pathlib import Path
 
 from django.conf import settings
 
 DEFAULT_TIME_ZONE = 'America/Matamoros'
+DEFAULT_REMINDER_DAY = 4
+DEFAULT_REMINDER_TIME = '21:00'
+REMINDER_TIME_PATTERN = re.compile(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]')
 
 # Only these zones can be chosen. "Horario de verano" means the clock changes twice a year.
 TIME_ZONE_CHOICES = [
@@ -56,6 +60,16 @@ def warehouse_reminders_enabled():
     return warehouse_reminders_available() and _read().get('warehouse_reminders_enabled') is True
 
 
+def warehouse_reminder_schedule():
+    data = _read()
+    day = data.get('warehouse_reminder_day')
+    start = data.get('warehouse_reminder_time')
+    return (
+        day if type(day) is int and 0 <= day <= 6 else DEFAULT_REMINDER_DAY,
+        start if isinstance(start, str) and REMINDER_TIME_PATTERN.fullmatch(start) else DEFAULT_REMINDER_TIME,
+    )
+
+
 def update_system_settings(fields):
     updates = {}
     if 'time_zone' in fields:
@@ -70,6 +84,16 @@ def update_system_settings(fields):
         if enabled and not warehouse_reminders_available():
             raise ValueError('Los avisos automáticos solo se pueden activar en PS.')
         updates['warehouse_reminders_enabled'] = enabled
+    if 'warehouse_reminder_day' in fields or 'warehouse_reminder_time' in fields:
+        if not warehouse_reminders_available():
+            raise ValueError('El horario de avisos solo se puede cambiar en PS.')
+        day = fields.get('warehouse_reminder_day')
+        start = fields.get('warehouse_reminder_time')
+        if type(day) is not int or not 0 <= day <= 6:
+            raise ValueError('Selecciona un día de la semana.')
+        if not isinstance(start, str) or not REMINDER_TIME_PATTERN.fullmatch(start):
+            raise ValueError('Selecciona una hora válida.')
+        updates.update(warehouse_reminder_day=day, warehouse_reminder_time=start)
     if not updates:
         raise ValueError('No se recibió una configuración válida.')
 
@@ -91,10 +115,13 @@ def set_system_time_zone(value):
 
 
 def system_settings_payload():
+    reminder_day, reminder_time = warehouse_reminder_schedule()
     return {
         'time_zone': get_system_time_zone(),
         'default_time_zone': DEFAULT_TIME_ZONE,
         'time_zones': [{'value': value, 'label': label} for value, label in TIME_ZONE_CHOICES],
         'warehouse_reminders_available': warehouse_reminders_available(),
         'warehouse_reminders_enabled': warehouse_reminders_enabled(),
+        'warehouse_reminder_day': reminder_day,
+        'warehouse_reminder_time': reminder_time,
     }

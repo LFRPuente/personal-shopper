@@ -52,6 +52,13 @@ class WarehouseReminderTests(TestCase):
         self.assertFalse(in_weekly_window(datetime(2026, 12, 18, 20, 59, tzinfo=zone)))
         self.assertFalse(in_weekly_window(datetime(2026, 12, 19, 21, tzinfo=zone)))
 
+    def test_custom_schedule_uses_matamoros_and_covers_midnight(self):
+        zone = ZoneInfo('America/Matamoros')
+        self.assertTrue(in_weekly_window(datetime(2026, 12, 16, 19, 37, tzinfo=zone), 2, '19:35'))
+        self.assertFalse(in_weekly_window(datetime(2026, 12, 16, 19, 40, tzinfo=zone), 2, '19:35'))
+        self.assertFalse(in_weekly_window(datetime(2026, 12, 18, 21, 0, tzinfo=zone), 2, '19:35'))
+        self.assertTrue(in_weekly_window(datetime(2026, 12, 19, 0, 1, tzinfo=zone), 4, '23:59'))
+
     def test_templates_keep_age_groups_and_link(self):
         text = message_for('Prueba 1234', [62, 52, 32], 'https://ps.example/share/client/demo/')
         self.assertIn('¡Hola, Prueba!', text)

@@ -9,6 +9,18 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Horario editable para avisos de bodega (Dev)
+
+- El interruptor sigue en Configuración del sistema. En PS los administradores pueden guardar día y hora del envío semanal, incluso con el interruptor apagado. Por defecto viernes 21:00 hora de Matamoros, conservando la ventana existente de cinco minutos. Guardar el horario no enciende el programador.
+- El servicio lee el horario en cada comprobación sin reiniciarse. Dev sigue sin programador. El ajuste se guarda en la configuración del sistema, sin migración ni cambios al registro de avisos enviados.
+
+### Cierre operativo (2026-12-15) — avisos semanales de bodega
+
+- Publicado y verificado el commit `d6bdc83` en local/GitHub/PS/Dev. Activo únicamente en PS, con el perfil de Paola en la sesión WAHA que comparten las cuentas configuradas. Viernes 21:00 de Matamoros, 32 días como mínimo y un solo aviso registrado por cliente.
+- Se aplicó 0056 y se marcaron en PS las siete clientas del corte aprobado. La comprobación para el 18-dic dio una sola pendiente con cuatro productos y 36 días máximos proyectados. No se enviaron mensajes durante el despliegue. Dev queda encendido para pruebas sin contenedor programador y rechaza encenderlo.
+- Ajuste **Settings → Avisos automáticos de bodega**, disponible para administradores de PS. Se verificó apagar/encender en la API real, lectura del estado encendido desde el contenedor programador y control visible en Chromium. El estado se guarda en el archivo de configuración compartido con el backend; el programador lo consulta antes de cada envío.
+- 77 pruebas Django y 28 Node pasaron. Assets de frontend y archivos Python verificados idénticos en PS/Dev, web de ambos 200. Respaldo previo a 0056 y evidencias en `/Users/homeserver/backups/personal-shopper-prod/warehouse-reminders-20261215T221408Z/` con copia verificada en HDD_ORANGE4TB. Se conservaron los contenedores de Postgres y Redis. No queda otro paso pendiente antes del primer envío.
+
 ### Recordatorios semanales de bodega (2026-12-15, en Dev)
 
 - Clientes → Más de 30 días. El botón de recordatorio usa un estado persistente por cliente compartido entre envío manual y programación. Palomita para confirmación o aviso previo registrado. Si WAHA devuelve un error ambiguo, queda para revisión y se evita el reintento automático. El límite de envío programado es 32 días para productos pendientes y aún sin asignar a un envío.

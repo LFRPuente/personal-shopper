@@ -64,6 +64,21 @@ class SystemTimeZoneTests(TestCase):
         self.assertFalse(paused[key])
         self.assertEqual(paused['time_zone'], 'America/Cancun')
 
+    @patch('api.system_settings.warehouse_reminders_available', return_value=True)
+    def test_reminder_schedule_validates_day_and_time_without_overwriting_switch(self, available):
+        path = '/api/settings/system/'
+        admin = api_for(self.admin)
+        default = admin.get(path).data
+        self.assertEqual((default['warehouse_reminder_day'], default['warehouse_reminder_time']), (4, '21:00'))
+        for day, time in [(7, '12:00'), (True, '12:00'), (2, '24:00'), (2, '12:99')]:
+            payload = {'warehouse_reminder_day': day, 'warehouse_reminder_time': time}
+            self.assertEqual(admin.patch(path, payload, format='json').status_code, 400)
+        self.assertEqual(admin.patch(path, {'warehouse_reminders_enabled': True}, format='json').status_code, 200)
+        response = admin.patch(path, {'warehouse_reminder_day': 2, 'warehouse_reminder_time': '19:35'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['warehouse_reminders_enabled'])
+        self.assertEqual(system_settings.warehouse_reminder_schedule(), (2, '19:35'))
+
     def test_a_damaged_settings_file_falls_back_to_matamoros(self):
         system_settings.settings_file().write_text('{not json', encoding='utf-8')
         self.assertEqual(system_settings.get_system_time_zone(), 'America/Matamoros')

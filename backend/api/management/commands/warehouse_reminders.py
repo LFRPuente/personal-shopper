@@ -1,5 +1,6 @@
 import os
 import time
+from datetime import datetime, time as clock_time, timedelta, timezone as utc_timezone
 from zoneinfo import ZoneInfo
 
 from django.core.management.base import BaseCommand, CommandError
@@ -7,20 +8,38 @@ from django.db import close_old_connections, transaction
 from django.utils import timezone
 
 from api.models import Client, UserProfile
-from api.system_settings import warehouse_reminders_available, warehouse_reminders_enabled
+from api.system_settings import (
+    DEFAULT_REMINDER_DAY, DEFAULT_REMINDER_TIME, warehouse_reminder_schedule,
+    warehouse_reminders_available, warehouse_reminders_enabled,
+)
 from api.views import _send_waha_text_with_profile, build_public_client_share_url, get_or_create_client_history_link
 from api.warehouse_reminders import SENT, chat_id_for, deliver, eligible_clients, message_for
 
 LOCAL_ZONE = ZoneInfo('America/Matamoros')
 
 
-def in_weekly_window(now):
-    local = now.astimezone(LOCAL_ZONE)
-    return local.weekday() == 4 and local.hour == 21 and local.minute < 5
+def scheduled_slot(now, day=DEFAULT_REMINDER_DAY, start=DEFAULT_REMINDER_TIME):
+    today = now.astimezone(LOCAL_ZONE).date()
+    scheduled_time = clock_time.fromisoformat(start)
+    for date in (today, today - timedelta(days=1)):
+        if date.weekday() != day:
+            continue
+        scheduled = datetime.combine(date, scheduled_time, LOCAL_ZONE)
+        instant = scheduled.astimezone(utc_timezone.utc)
+        # Skip wall-clock times that do not exist when clocks move forward.
+        if instant.astimezone(LOCAL_ZONE).replace(tzinfo=None) != scheduled.replace(tzinfo=None):
+            continue
+        if timedelta(0) <= now.astimezone(utc_timezone.utc) - instant < timedelta(minutes=5):
+            return scheduled
+    return None
+
+
+def in_weekly_window(now, day=DEFAULT_REMINDER_DAY, start=DEFAULT_REMINDER_TIME):
+    return scheduled_slot(now, day, start) is not None
 
 
 class Command(BaseCommand):
-    help = 'Preview the Friday warehouse reminders or run the opt-in scheduler.'
+    help = 'Preview the weekly warehouse reminders or run the opt-in scheduler.'
 
     def add_arguments(self, parser):
         modes = parser.add_mutually_exclusive_group()
@@ -61,15 +80,15 @@ class Command(BaseCommand):
         if not profile or not profile.waha_api_url or not profile.waha_session:
             raise CommandError('La cuenta programada necesita una sesión WAHA configurada.')
 
-        self.stdout.write('Programador listo: viernes a las 21:00, America/Matamoros.')
+        self.stdout.write('Programador listo. Hora de Matamoros; horario de Configuración del sistema.')
         last_run = None
         while True:
             now = timezone.now()
-            local = now.astimezone(LOCAL_ZONE)
-            if in_weekly_window(now) and local.date() != last_run and warehouse_reminders_enabled():
+            slot = scheduled_slot(now, *warehouse_reminder_schedule())
+            if slot and slot != last_run and warehouse_reminders_enabled():
                 close_old_connections()
-                last_run = local.date()
-                self.send_batch(local.date(), profile)
+                last_run = slot
+                self.send_batch(now.astimezone(LOCAL_ZONE).date(), profile)
                 close_old_connections()
             time.sleep(30)
 
