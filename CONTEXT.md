@@ -9,9 +9,11 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
-### Zona de los avisos de bodega (Dev)
+### Zona de los avisos de bodega (PS)
 
-- Se retira la leyenda de Matamoros del bloque de avisos. El programador consulta la zona de Configuración del sistema al evaluar el día y la hora. La vista previa usa la misma zona. PS queda en el release anterior hasta la promoción.
+- Se retiró la leyenda de Matamoros del bloque de avisos. El programador y su vista previa consultan la zona que el usuario eligió en Configuración del sistema.
+- Publicado el 2026-12-15 con autorización. Commit `8cfb63a` verificado en HEAD, GitHub, PS y la imagen de Dev. Pasaron 17 pruebas antes de publicar. PS mostró la versión en Configuración con Chromium y API simulada. El programador real quedó activo los viernes a las 21:00 según la zona seleccionada (Matamoros al verificar); se comprobó el cálculo de la ventana sin enviar mensajes de prueba.
+- Se reconstruyeron frontend, backend y programador de PS. Se conservaron los contenedores de Postgres y Redis y no se aplicaron migraciones. PS y NPM respondieron 200. Dev sigue apagado y sin programador. Promoción completa.
 
 ### Horario editable para avisos de bodega (PS)
 
