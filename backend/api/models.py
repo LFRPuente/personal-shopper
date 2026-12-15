@@ -57,6 +57,8 @@ class Client(models.Model):
     added_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='clients_added', blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    warehouse_reminder_status = models.CharField(max_length=10, blank=True, default='', editable=False)
+
     def __str__(self):
         return self.name
 

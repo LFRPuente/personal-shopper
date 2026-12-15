@@ -50,6 +50,7 @@ from .models import (
     StockCatalogProduct,
     StockCatalogOrder,
 )
+from . import warehouse_reminders
 from .system_settings import get_system_time_zone, set_system_time_zone, system_settings_payload
 from .throttling import PublicOrderThrottle
 from .serializers import (
@@ -985,6 +986,29 @@ def send_waha_text(request):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
+    if 'warehouse_client_id' in request.data:
+        try:
+            client_id = int(request.data['warehouse_client_id'])
+        except (TypeError, ValueError):
+            return Response({'detail': 'Cliente inválido.'}, status=status.HTTP_400_BAD_REQUEST)
+        client = get_object_or_404(Client, pk=client_id)
+        chat_id = warehouse_reminders.chat_id_for(client, profile)
+        if not chat_id:
+            return Response({'detail': 'El cliente no tiene un teléfono válido.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            sent = warehouse_reminders.deliver(
+                client.id, lambda: _send_waha_text_with_profile(profile, chat_id, text)
+            )
+        except Exception:
+            return Response(
+                {'detail': 'El envío requiere revisión. Consulta WhatsApp antes de volver a intentar.'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        if not sent:
+            return Response({'detail': 'Ya existe un registro para este recordatorio.'}, status=status.HTTP_409_CONFLICT)
+        broadcast_update('clients', action='updated', object_id=client.id)
+        return Response({'ok': True, 'warehouse_reminder_status': warehouse_reminders.SENT})
+
     raw_chat_id = str(request.data.get('chat_id') or '').strip()
     if raw_chat_id:
         chat_id = raw_chat_id
@@ -1308,21 +1332,7 @@ def unread_review_summary(request):
     })
 
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def create_client_mission_share_link(request):
-    client_id = request.data.get('client')
-    if not client_id:
-        return Response(
-            {'error': 'client is required.'},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    client = Client.objects.filter(id=client_id).first()
-    if not client:
-        return Response(
-            {'error': 'Client not found.'},
-            status=status.HTTP_404_NOT_FOUND,
-        )
+def get_or_create_client_history_link(client, user):
     share_link = (
         ClientHistoryShareLink.objects.filter(client=client)
         .order_by('-is_active', '-created_at', '-id')
@@ -1336,7 +1346,7 @@ def create_client_mission_share_link(request):
         share_link.public_token = raw_token
         share_link.is_active = True
         if not share_link.created_by_id:
-            share_link.created_by = request.user
+            share_link.created_by = user
         share_link.save(
             update_fields=[
                 'public_token',
@@ -1354,8 +1364,27 @@ def create_client_mission_share_link(request):
             client=client,
             public_token=raw_token,
             token_hash=hash_share_token(raw_token),
-            created_by=request.user,
+            created_by=user,
         )
+    return share_link, raw_token
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_client_mission_share_link(request):
+    client_id = request.data.get('client')
+    if not client_id:
+        return Response(
+            {'error': 'client is required.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    client = Client.objects.filter(id=client_id).first()
+    if not client:
+        return Response(
+            {'error': 'Client not found.'},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+    share_link, raw_token = get_or_create_client_history_link(client, request.user)
     serializer = ClientHistoryShareLinkSerializer(share_link)
     return Response(
         {

@@ -420,6 +420,7 @@ class ClientListSerializer(serializers.ModelSerializer):
             'email',
             'shipping_address',
             'shipping_addresses',
+            'warehouse_reminder_status',
             'added_by',
             'created_at',
             'products',

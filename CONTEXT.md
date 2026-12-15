@@ -9,6 +9,21 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Recordatorios semanales de bodega (2026-12-15, en Dev)
+
+- Clientes → Más de 30 días. El botón de recordatorio usa un estado persistente por cliente compartido entre envío manual y programación. Palomita para confirmación o aviso previo registrado. Si WAHA devuelve un error ambiguo, queda para revisión y se evita el reintento automático. El límite de envío programado es 32 días para productos pendientes y aún sin asignar a un envío.
+- Opción de servicio Docker `warehouse-reminders` (perfil optativo, no se inicia normalmente). Ejecuta los viernes a las 21:00 de America/Matamoros, con ventana de arranque de cinco minutos. Requiere un usuario WAHA válido y registrar primero los avisos previos. Comando `warehouse_reminders` sin argumentos lista los pendientes sin enviar; `--mark-sent ID...` registra avisos hechos anteriormente. Aplicar migración 0056 y publicar/activar en PS solo tras validación de Dev y autorización de promoción.
+- Corte confirmado con el usuario: Esmeralda 4434 inclusive y clientas anteriores por mayor antigüedad, más las dos clientas indicadas. Tras excluirlas y omitir inventario sin teléfono, la revisión de PS del 15-dic dejó una sola clienta pendiente. Preparar el registro inicial antes de activar el servicio en PS. No se copiaron datos de PS a Dev.
+
+### Revisión de continuidad (2026-12-15)
+
+- Fuentes: índice de conversaciones y artefactos locales de Antigravity para ubicación/Docker, cierres del proyecto conservados en Claude y MemPalace, Git y estado real de Docker. Algunas notas antiguas apuntan a Documents; ambos proyectos Docker usan el checkout de `/Users/homeserver/docker/personal-shopper`.
+- Local y GitHub main coinciden en `ce378aa`. El backend de PS tiene el ajuste del 14-dic; `settings.py` coincide con HEAD, `CONN_MAX_AGE=0`, health checks activos y dos límites de inactividad de Postgres de 5 minutos. PS respondió 200 en web y 401 en API sin sesión, como corresponde. Había una conexión cliente a la base durante la comprobación. Frontend de PS estampado en `5fca09b`; el diff hasta `ce378aa` no contiene cambios de frontend.
+- Dev está detenido en sus cuatro servicios; su último frontend grabado está en `69c7f6f`. No hay paridad de estampas en ejecución. Para el siguiente cambio, arrancar y reconstruir Dev desde el commit de trabajo con el script existente.
+- La palomita de WhatsApp del 30-nov está incluida en producción según el cierre del 8-dic y la ascendencia de Git. Ya se publicaron mejoras de sesión y acceso, enlaces sin costos de compra con «Por enviar» y visor, miniaturas, zona horaria de reportes, actualizaciones parciales y optimización de listas.
+- El log nocturno del 15-dic registra respaldo PostgreSQL de PS y copia incremental de fotos en HDD_ORANGE4TB. Las optimizaciones avanzadas del plan del 9-dic y el uso de un pool de conexiones si crece la concurrencia son propuestas. Se mantiene la decisión de conservar las fechas históricas. No se identificó un cambio aprobado pendiente de publicar en las fuentes revisadas.
+- Esta revisión fue de lectura en los entornos. Las notas de continuidad se guardaron localmente sin crear release.
+
 ### Login caído por conexiones a Postgres (2026-12-14) — corregido en PS y Dev
 
 - PS rechazaba todo (login 500) con `FATAL: sorry, too many clients already`: 100 conexiones `idle` del backend. Bajo Daphne/ASGI las conexiones persistentes (`DB_CONN_MAX_AGE=5`) quedan en hilos del pool y nunca se cierran.

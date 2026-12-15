@@ -59,7 +59,7 @@ function readSentShipments() {
   }
 }
 
-export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess }) {
+export function useShipmentWhatsApp({ user, setClients, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess }) {
   const [activeMessage, setActiveMessage] = V.useState(null);
   const [sentShipmentWhatsAppIds, setSentShipmentWhatsAppIds] = V.useState(readSentShipments);
   const busyRef = V.useRef(false);
@@ -113,7 +113,11 @@ export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShare
       if (!draft) return;
       const sent = await apiFetch('/whatsapp/send-text/', {
         method: 'POST',
-        body: JSON.stringify({ chat_id: chatId, text: draft.text.trim() }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: draft.text.trim(),
+          ...(client ? { warehouse_client_id: recipient.id } : {}),
+        }),
       });
       if (sent?.ok !== true) {
         throw new Error('WAHA no confirmó el envío del mensaje.');
@@ -129,6 +133,11 @@ export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShare
         }
         setSentShipmentWhatsAppIds(nextIds);
       }
+      if (client) {
+        setClients((clients) => clients.map((item) => item.id === client.id
+          ? { ...item, warehouse_reminder_status: sent.warehouse_reminder_status }
+          : item));
+      }
       notifySuccess('Mensaje enviado por WhatsApp.');
     } catch (error) {
       console.error('Failed sending WhatsApp message', error);
@@ -137,7 +146,7 @@ export function useShipmentWhatsApp({ user, apiFetch, generateClientHistoryShare
       busyRef.current = false;
       setActiveMessage(null);
     }
-  }, [user, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess, sentShipmentWhatsAppIds]);
+  }, [user, setClients, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess, sentShipmentWhatsAppIds]);
 
   const sendShipmentWhatsApp = V.useCallback((shipment) => {
     if (shipment?.id && shipment.client) return compose({ shipment });

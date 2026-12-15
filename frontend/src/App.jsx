@@ -510,6 +510,7 @@ function nh() {
     copyClientShipmentHistoryLink = clientsDomain.copyClientShipmentHistoryLink,
     { sendShipmentWhatsApp, sentShipmentWhatsAppIds, sendingShipmentWhatsAppId, sendWarehouseReminder, sendingWarehouseReminderId } = useShipmentWhatsApp({
       user: J,
+      setClients: _l,
       apiFetch: I,
       generateClientHistoryShareLink,
       openInputDialog,

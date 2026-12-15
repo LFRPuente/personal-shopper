@@ -329,6 +329,12 @@ const ClientsSection = V.memo(function ClientsSection(props = {}) {
             children: filteredClients.map((client) => {
               const isExpanded = expandedClientId === client.id;
               const pendingShipment = pendingShipmentByClient.get(client.id);
+              const reminderStatus = client.warehouse_reminder_status;
+              const reminderSent = reminderStatus === 'sent';
+              const reminderReview = reminderStatus === 'review' || reminderStatus === 'sending';
+              const reminderLabel = reminderSent ? 'Recordatorio de bodega enviado'
+                : reminderReview ? 'Recordatorio de bodega por revisar'
+                : 'Recordatorio de bodega por WhatsApp';
               const visibleProducts = getHomeVisibleProducts(client);
               const totals = getHomeClientTotals(visibleProducts);
               const history = getClientShoppingHistoryEntries(client);
@@ -421,16 +427,17 @@ const ClientsSection = V.memo(function ClientsSection(props = {}) {
                           c.jsxs('div', {
                             className: 'flex items-center justify-end gap-0.5 shrink-0',
                             children: [
-                              pendingShipment.count > 0 && sendWarehouseReminder && c.jsx('button', {
+                              (pendingShipment.count > 0 || reminderSent || reminderReview) && sendWarehouseReminder && c.jsx('button', {
                                 type: 'button',
                                 onClick: () => sendWarehouseReminder(client),
-                                disabled: sendingWarehouseReminderId != null,
-                                'aria-label': `Recordatorio de bodega por WhatsApp para ${client.name}`,
-                                title: 'Recordatorio de bodega por WhatsApp',
+                                disabled: sendingWarehouseReminderId != null || reminderSent || reminderReview,
+                                'aria-label': `${reminderLabel} para ${client.name}`,
+                                title: reminderLabel,
                                 className: 'flex h-7 w-7 items-center justify-center rounded-full text-emerald-700 hover:bg-emerald-100 disabled:opacity-60 dark:text-emerald-300 dark:hover:bg-emerald-950/40',
                                 children: c.jsx('span', {
                                   className: `material-symbols-outlined text-[15px] ${sendingWarehouseReminderId === client.id ? 'animate-spin' : ''}`,
-                                  children: sendingWarehouseReminderId === client.id ? 'progress_activity' : 'send',
+                                  children: sendingWarehouseReminderId === client.id ? 'progress_activity' : reminderSent ? 'done' : reminderReview ? 'error' : 'send',
+                                  'aria-hidden': true,
                                 }),
                               }),
                               c.jsx('button', {
