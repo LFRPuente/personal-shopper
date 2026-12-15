@@ -45,6 +45,25 @@ class SystemTimeZoneTests(TestCase):
         self.assertEqual(response.data['time_zone'], 'America/Monterrey')
         self.assertEqual(api_for(self.seller).get('/api/settings/system/').data['time_zone'], 'America/Monterrey')
 
+    def test_reminder_switch_is_admin_only_and_unavailable_in_dev(self):
+        path = '/api/settings/system/'
+        key = 'warehouse_reminders_enabled'
+        admin = api_for(self.admin)
+        self.assertFalse(admin.get(path).data[key])
+        self.assertEqual(admin.patch(path, {key: True}, format='json').status_code, 400)
+        self.assertEqual(api_for(self.seller).patch(path, {key: True}, format='json').status_code, 403)
+
+    @patch('api.system_settings.warehouse_reminders_available', return_value=True)
+    def test_reminder_switch_preserves_system_time_zone(self, available):
+        path = '/api/settings/system/'
+        key = 'warehouse_reminders_enabled'
+        admin = api_for(self.admin)
+        self.assertEqual(admin.patch(path, {key: 'true'}, format='json').status_code, 400)
+        self.assertTrue(admin.patch(path, {key: True, 'time_zone': 'America/Cancun'}, format='json').data[key])
+        paused = admin.patch(path, {key: False}, format='json').data
+        self.assertFalse(paused[key])
+        self.assertEqual(paused['time_zone'], 'America/Cancun')
+
     def test_a_damaged_settings_file_falls_back_to_matamoros(self):
         system_settings.settings_file().write_text('{not json', encoding='utf-8')
         self.assertEqual(system_settings.get_system_time_zone(), 'America/Matamoros')

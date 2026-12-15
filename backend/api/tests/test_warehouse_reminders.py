@@ -60,13 +60,18 @@ class WarehouseReminderTests(TestCase):
         self.assertIn('https://ps.example/share/client/demo/', text)
         self.assertIn('*1 producto*', message_for('Prueba', [32], 'https://ps.example'))
 
+    @patch('api.management.commands.warehouse_reminders.warehouse_reminders_enabled', return_value=True)
     @patch('api.management.commands.warehouse_reminders._send_waha_text_with_profile', return_value={'ok': True})
-    def test_scheduled_batch_reuses_send_record(self, transport):
+    def test_scheduled_batch_reuses_send_record(self, transport, enabled):
         client, _ = self.client_with_product(32)
         self.client_with_product(60, warehouse_reminder_status='sent')
         profile = UserProfile.objects.create(user=User.objects.create_user('scheduler'),
                                              waha_api_url='https://example.invalid', waha_session='test')
         service = Command()
+        enabled.return_value = False
+        service.send_batch(self.today, profile)
+        transport.assert_not_called()
+        enabled.return_value = True
         service.send_batch(self.today, profile)
         service.send_batch(self.today, profile)
         self.assertEqual(transport.call_count, 1)

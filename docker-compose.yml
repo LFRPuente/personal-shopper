@@ -75,6 +75,8 @@ services:
     environment:
       WAREHOUSE_REMINDER_WAHA_USER_ID: ${WAREHOUSE_REMINDER_WAHA_USER_ID:-}
       WAREHOUSE_REMINDER_INITIAL_CLIENT_IDS: ${WAREHOUSE_REMINDER_INITIAL_CLIENT_IDS:-}
+    volumes:
+      - ${MEDIA_DATA_PATH:-personal_shopper_media_data}:/app/media:ro
 
   frontend:
     build:

@@ -20,6 +20,8 @@ This file is the current project context and working agreement. Recent dated not
 
 - El usuario autorizó publicar y activar el recordatorio exclusivamente en PS y registrar primero los avisos previos. Las tres cuentas WAHA configuradas apuntan a la misma sesión. Se usará el perfil de Paola. Dev permanece como entorno de pruebas con el servicio programado ausente.
 
+- Configuración del sistema incorpora el interruptor de Avisos automáticos de bodega. Solo administradores de PS lo pueden encender. El servicio lee el ajuste compartido antes de iniciar y entre avisos. Apagarlo conserva los registros y pausa envíos nuevos. Dev muestra el interruptor apagado y bloqueado, y no instala el programador.
+
 ### Revisión de continuidad (2026-12-15)
 
 - Fuentes: índice de conversaciones y artefactos locales de Antigravity para ubicación/Docker, cierres del proyecto conservados en Claude y MemPalace, Git y estado real de Docker. Algunas notas antiguas apuntan a Documents; ambos proyectos Docker usan el checkout de `/Users/homeserver/docker/personal-shopper`.

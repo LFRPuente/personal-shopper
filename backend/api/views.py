@@ -51,7 +51,7 @@ from .models import (
     StockCatalogOrder,
 )
 from . import warehouse_reminders
-from .system_settings import get_system_time_zone, set_system_time_zone, system_settings_payload
+from .system_settings import get_system_time_zone, system_settings_payload, update_system_settings
 from .throttling import PublicOrderThrottle
 from .serializers import (
     ClientSerializer,
@@ -284,9 +284,9 @@ def set_public_stock_catalog_state(enabled):
 def system_settings_view(request):
     if request.method == 'PATCH':
         if not user_is_admin(request.user):
-            return Response({'error': 'Solo un administrador puede cambiar el horario del sistema.'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'error': 'Solo un administrador puede cambiar la configuración del sistema.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            set_system_time_zone(str(request.data.get('time_zone') or '').strip())
+            update_system_settings(request.data)
         except ValueError as error:
             return Response({'error': str(error)}, status=status.HTTP_400_BAD_REQUEST)
     return Response(system_settings_payload())

@@ -7,6 +7,7 @@ from django.db import close_old_connections, transaction
 from django.utils import timezone
 
 from api.models import Client, UserProfile
+from api.system_settings import warehouse_reminders_available, warehouse_reminders_enabled
 from api.views import _send_waha_text_with_profile, build_public_client_share_url, get_or_create_client_history_link
 from api.warehouse_reminders import SENT, chat_id_for, deliver, eligible_clients, message_for
 
@@ -46,8 +47,7 @@ class Command(BaseCommand):
             self.stdout.write(f'{len(candidates)} pendientes.')
             return
 
-        from django.conf import settings
-        if settings.DATABASES['default']['NAME'] != 'personal_shopper':
+        if not warehouse_reminders_available():
             raise CommandError('El envío programado solo está habilitado en la base de PS.')
 
         try:
@@ -61,12 +61,12 @@ class Command(BaseCommand):
         if not profile or not profile.waha_api_url or not profile.waha_session:
             raise CommandError('La cuenta programada necesita una sesión WAHA configurada.')
 
-        self.stdout.write('Programador activo: viernes a las 21:00, America/Matamoros.')
+        self.stdout.write('Programador listo: viernes a las 21:00, America/Matamoros.')
         last_run = None
         while True:
             now = timezone.now()
             local = now.astimezone(LOCAL_ZONE)
-            if in_weekly_window(now) and local.date() != last_run:
+            if in_weekly_window(now) and local.date() != last_run and warehouse_reminders_enabled():
                 close_old_connections()
                 last_run = local.date()
                 self.send_batch(local.date(), profile)
@@ -79,6 +79,8 @@ class Command(BaseCommand):
             self.stderr.write('Cuenta WAHA deshabilitada o sin sesión.')
             return
         for client, days in eligible_clients(today):
+            if not warehouse_reminders_enabled():
+                break
             chat_id = chat_id_for(client, profile)
             if not chat_id:
                 continue

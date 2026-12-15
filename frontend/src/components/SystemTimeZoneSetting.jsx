@@ -14,6 +14,9 @@ export default function SystemTimeZoneSetting({ canEdit }) {
   const [timeZone, setTimeZone] = V.useState(getAppTimeZone());
   const [options, setOptions] = V.useState([]);
   const [saving, setSaving] = V.useState(false);
+  const [remindersAvailable, setRemindersAvailable] = V.useState(false);
+  const [remindersEnabled, setRemindersEnabled] = V.useState(false);
+  const [savingReminders, setSavingReminders] = V.useState(false);
 
   V.useEffect(() => {
     let cancelled = false;
@@ -22,6 +25,8 @@ export default function SystemTimeZoneSetting({ canEdit }) {
         if (cancelled || !data) return;
         setOptions(Array.isArray(data.time_zones) ? data.time_zones : []);
         setTimeZone(setAppTimeZone(data.time_zone));
+        setRemindersAvailable(data.warehouse_reminders_available === true);
+        setRemindersEnabled(data.warehouse_reminders_enabled === true);
       })
       .catch(() => {});
     return () => {
@@ -49,6 +54,23 @@ export default function SystemTimeZoneSetting({ canEdit }) {
       notifyError((error && error.message) || 'No se pudo cambiar el horario.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const toggleReminders = async () => {
+    if (!canEdit || !remindersAvailable || savingReminders) return;
+    setSavingReminders(true);
+    try {
+      const data = await apiFetch('/settings/system/', {
+        method: 'PATCH',
+        body: JSON.stringify({ warehouse_reminders_enabled: !remindersEnabled }),
+      });
+      setRemindersEnabled(data.warehouse_reminders_enabled === true);
+      notifySuccess(data.warehouse_reminders_enabled ? 'Avisos de bodega activados.' : 'Avisos de bodega pausados.');
+    } catch (error) {
+      notifyError(error.message || 'No se pudo actualizar el envío automático.');
+    } finally {
+      setSavingReminders(false);
     }
   };
 
@@ -89,6 +111,32 @@ export default function SystemTimeZoneSetting({ canEdit }) {
       c.jsx('p', {
         className: 'text-[11px] text-text-sub',
         children: `Hora actual del sistema: ${now.toLocaleString('es-MX', { timeZone, dateStyle: 'medium', timeStyle: 'short' })}`,
+      }),
+      c.jsxs('div', {
+        className: 'flex items-center justify-between gap-3 border-t border-border-light pt-3 dark:border-border-dark',
+        children: [
+          c.jsxs('div', {
+            children: [
+              c.jsx('h3', { className: 'text-sm font-bold text-slate-800 dark:text-slate-100', children: 'Avisos automáticos de bodega' }),
+              c.jsx('p', {
+                className: 'mt-1 text-xs text-slate-600 dark:text-slate-300',
+                children: remindersAvailable ? 'Viernes a las 9:00 p. m. · Hora de Matamoros' : 'Disponible en PS.',
+              }),
+            ],
+          }),
+          c.jsx('button', {
+            type: 'button',
+            role: 'switch',
+            'aria-label': 'Avisos automáticos de bodega',
+            'aria-checked': remindersEnabled,
+            disabled: !canEdit || !remindersAvailable || savingReminders,
+            onClick: toggleReminders,
+            className: `shrink-0 rounded-xl px-3 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-70 ${remindersEnabled
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`,
+            children: remindersEnabled ? 'Encendido' : 'Apagado',
+          }),
+        ],
       }),
     ],
   });
