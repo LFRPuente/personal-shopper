@@ -9,6 +9,11 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Leyenda de avisos automáticos de bodega (PS)
+
+- Publicado el 2026-12-15 en `c96b8c2`. El título «Avisos automáticos de bodega» muestra debajo «Clientes con productos de más de 30 días» con texto secundario. Se verificaron la leyenda y la estampa en Configuración de Dev y PS con Chromium y API simulada. HEAD y GitHub coinciden con ambos frontends.
+- Se reconstruyó únicamente el frontend de PS. Backend, programador, Postgres y Redis conservaron sus contenedores. PS dio HTTP 200 después de apagar Dev y se verificó que los avisos siguen activos viernes a las 21:00. Dev quedó apagado sin programador y con sus volúmenes. Promoción completa.
+
 ### Zona de los avisos de bodega (PS)
 
 - Se retiró la leyenda de Matamoros del bloque de avisos. El programador y su vista previa consultan la zona que el usuario eligió en Configuración del sistema.
