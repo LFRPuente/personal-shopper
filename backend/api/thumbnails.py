@@ -11,7 +11,7 @@ import threading
 import time
 
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404
 from PIL import Image, ImageOps
 
 THUMB_DIR = 'thumbs'
@@ -90,7 +90,7 @@ def serve_thumbnail(request, path):
     if not thumb:
         raise Http404()
     if fresh_bytes is not None:
-        response = HttpResponse(fresh_bytes, content_type='image/webp')
+        response = FileResponse(io.BytesIO(fresh_bytes), content_type='image/webp')
     else:
         response = FileResponse(_open_with_fs_retry(thumb), content_type='image/webp')
     response['Cache-Control'] = f'public, max-age={CACHE_SECONDS}'
