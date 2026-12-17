@@ -9,6 +9,19 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Palomita compartida de WhatsApp en Envíos (2026-12-16) — en Dev, pendiente de autorización para PS
+
+- Problema reportado: al enviar el enlace del envío por WhatsApp desde el botón de Envíos, los mensajes sí llegaban (confirmados en Chatwoot y `200 ok: true` en logs), pero la palomita desaparecía o no se veía en otro dispositivo/navegador/icono de iPhone porque antes solo se guardaba en `localStorage` (`shipment_whatsapp_sent_ids`).
+- Cambio implementado en commit local `a190485` (Dev):
+  - Backend: campo aditivo `Shipment.whatsapp_sent_at` (migración `0057_shipment_whatsapp_sent_at`, nullable, `editable=False`); expuesto en `ShipmentListSerializer` e `InternalShipmentSerializer`, excluido de `ShipmentSerializer` y `PUBLIC_HIDDEN_SHIPMENT_FIELDS` (nunca viaja a enlaces públicos). `POST /api/whatsapp/send-text/` acepta `shipment_id` opcional, guarda `whatsapp_sent_at` tras confirmación `ok: true` de WAHA (sin bloquear reenvíos y sin tocar `updated_at`), y avisa en tiempo real con `broadcast_update('shipments', action='updated', object_id=shipment.id)`.
+  - Frontend: `useShipmentWhatsApp.js` envía `shipment_id` y actualiza `shipments` al instante; `isShipmentWhatsAppSent` lee `shipment.whatsapp_sent_at` (y mantiene respaldo compatible con `localStorage` previo); `App.jsx` pasa `setShipments`; `ShipmentsSection.jsx` usa `isShipmentWhatsAppSent`.
+- Verificación: `makemigrations --check --dry-run` limpio; 84 pruebas Django (incluidas 4 nuevas en `test_shipment_whatsapp_sent.py`) contra Postgres temporal aislado (`172.16.199.0/24`, eliminado al terminar); 52 pruebas Node (incluidas 3 nuevas en `useShipmentWhatsApp.test.mjs`); build Vite limpio.
+- Estado actual de entornos:
+  - Local HEAD: `a190485` (con esta nota local en `CONTEXT.md` sin commit posterior).
+  - Dev: encendido con los 4 servicios (`postgres`, `redis`, `backend`, `frontend`; sin `warehouse-reminders`), migración `0057` aplicada, estampa frontend `a190485`, web 200, API anónima 401, `/api/shipments/` y detalle devolviendo `whatsapp_sent_at`, Postgres `idle_session_timeout=5min`.
+  - GitHub `origin/main` y PS: sin tocar, siguen en `78b421a` (los 5 servicios de PS arriba, incluido `warehouse-reminders`).
+- Pendiente: revisión del usuario en Dev (`dev.servidorfs.com`) y autorización explícita para promover a PS (respaldo previo de PS, push a `origin/main`, aplicar migración `0057` en PS, reconstruir backend y frontend de PS y apagar Dev si lo pide).
+
 ### Icono de pantalla de inicio en iPhone (PS)
 
 - Publicado el 2026-12-16 con autorización del usuario en `78b421a`. El icono tenía fondo transparente y iOS lo pintaba de negro. Se agregó `frontend/public/apple-touch-icon.png` (180x180, fondo blanco, sin transparencia) y `index.html` lo enlaza con `?v=20261216`; si cambia el dibujo, subir ese número porque Cloudflare y Safari guardan la imagen un año. `favicon.png` no cambió.

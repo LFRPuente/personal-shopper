@@ -61,7 +61,13 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       DB_CONN_MAX_AGE: ${DB_CONN_MAX_AGE:-0}
-      CHANNEL_LAYER_BACKEND: ${CHANNEL_LAYER_BACKEND:-inmemory}
+      DB_POOL_ENABLED: ${DB_POOL_ENABLED:-true}
+      DB_POOL_MIN_SIZE: ${DB_POOL_MIN_SIZE:-2}
+      DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-12}
+      DB_POOL_TIMEOUT: ${DB_POOL_TIMEOUT:-10}
+      DB_POOL_MAX_IDLE: ${DB_POOL_MAX_IDLE:-240}
+      BACKEND_WORKERS: ${BACKEND_WORKERS:-2}
+      CHANNEL_LAYER_BACKEND: ${CHANNEL_LAYER_BACKEND:-redis}
       REDIS_URL: redis://redis:6379/0
     volumes:
       - personal_shopper_media_data:/app/media
@@ -73,6 +79,7 @@ services:
     profiles: [warehouse-reminders]
     command: ["python", "manage.py", "warehouse_reminders", "--serve"]
     environment:
+      DB_POOL_ENABLED: "false"
       WAREHOUSE_REMINDER_WAHA_USER_ID: ${WAREHOUSE_REMINDER_WAHA_USER_ID:-}
       WAREHOUSE_REMINDER_INITIAL_CLIENT_IDS: ${WAREHOUSE_REMINDER_INITIAL_CLIENT_IDS:-}
     volumes:
@@ -88,6 +95,8 @@ services:
       - backend
     ports:
       - "${FRONTEND_BIND_IP:-192.168.3.100}:${FRONTEND_BIND_PORT:-18173}:80"
+    volumes:
+      - personal_shopper_media_data:/var/www/media:ro
     networks:
       default:
       npm_default:

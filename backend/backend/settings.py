@@ -23,7 +23,25 @@ def env_list(name, default=None):
     return [item.strip() for item in value.split(',') if item.strip()]
 
 
+def _postgres_options(conn_max_age):
+    options = {
+        'connect_timeout': int(os.getenv('POSTGRES_CONNECT_TIMEOUT', '10')),
+    }
+    # Native psycopg 3 connection pool (Django 5.1+). Only valid with CONN_MAX_AGE=0;
+    # enforces a hard per-worker cap and closes idle sessions before Postgres idle_session_timeout.
+    if conn_max_age == 0 and env_bool('DB_POOL_ENABLED', True):
+        options['pool'] = {
+            'min_size': int(os.getenv('DB_POOL_MIN_SIZE', '2')),
+            'max_size': int(os.getenv('DB_POOL_MAX_SIZE', '12')),
+            'timeout': float(os.getenv('DB_POOL_TIMEOUT', '10')),
+            'max_lifetime': float(os.getenv('DB_POOL_MAX_LIFETIME', '1800')),
+            'max_idle': float(os.getenv('DB_POOL_MAX_IDLE', '240')),
+        }
+    return options
+
+
 def build_postgres_config():
+    conn_max_age = int(os.getenv('DB_CONN_MAX_AGE', '0'))
     database_url = os.getenv('DATABASE_URL', '').strip()
     if database_url:
         parsed = urlparse(database_url)
@@ -41,14 +59,11 @@ def build_postgres_config():
             'PASSWORD': unquote(parsed.password or ''),
             'HOST': parsed.hostname or '',
             'PORT': str(parsed.port or 5432),
-            # 0 = close the connection after every request. Under Daphne/ASGI, persistent
-            # connections live in worker threads and are never closed, which filled Postgres
-            # ("too many clients") on 2026-12-14. See docs/incident-20261214-login-too-many-clients.md
-            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '0')),
+            # 0 = return/close the connection after every request. Required for psycopg_pool
+            # and prevents thread-local connection leaks under ASGI.
+            'CONN_MAX_AGE': conn_max_age,
             'CONN_HEALTH_CHECKS': True,
-            'OPTIONS': {
-                'connect_timeout': int(os.getenv('POSTGRES_CONNECT_TIMEOUT', '10')),
-            },
+            'OPTIONS': _postgres_options(conn_max_age),
         }
 
     required_vars = {
@@ -70,12 +85,10 @@ def build_postgres_config():
         'PASSWORD': required_vars['POSTGRES_PASSWORD'],
         'HOST': required_vars['POSTGRES_HOST'],
         'PORT': os.getenv('POSTGRES_PORT', '5432').strip() or '5432',
-        # 0 = close the connection after every request (see note above / incident doc).
-        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '0')),
+        # 0 = return/close the connection after every request (see note above / incident doc).
+        'CONN_MAX_AGE': conn_max_age,
         'CONN_HEALTH_CHECKS': True,
-        'OPTIONS': {
-            'connect_timeout': int(os.getenv('POSTGRES_CONNECT_TIMEOUT', '10')),
-        },
+        'OPTIONS': _postgres_options(conn_max_age),
     }
 
 

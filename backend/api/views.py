@@ -58,7 +58,9 @@ from .serializers import (
     ClientListSerializer,
     ClientDetailSerializer,
     ProductItemSerializer,
+    ProductItemNestedSerializer,
     ReceiptSerializer,
+    ReceiptListSerializer,
     MissionSerializer,
     MissionListSerializer,
     MissionDetailSerializer,
@@ -297,7 +299,22 @@ PAYABLE_PRODUCT_STATUSES = {'ANNOTATED', 'BOUGHT', 'SHIPPED'}
 
 
 def get_shipment_summary_queryset():
-    return Shipment.objects.select_related('client', 'mission').order_by('-updated_at', '-id')
+    return (
+        Shipment.objects.select_related('client', 'mission')
+        .defer(
+            'internal_comment',
+            'whatsapp_sent_at',
+            'package_length',
+            'package_width',
+            'package_height',
+            'package_weight',
+            'payment_date',
+            'mission__client_balance_snapshots',
+            'mission__ticket_image',
+            'client__shipping_addresses',
+        )
+        .order_by('-updated_at', '-id')
+    )
 
 
 def get_product_nested_queryset():
@@ -305,17 +322,69 @@ def get_product_nested_queryset():
         ProductItem.objects.select_related(
             'client', 'mission', 'store', 'payer', 'shipment', 'shipment__client', 'shipment__mission',
         )
+        .defer(
+            'mission__client_balance_snapshots',
+            'mission__ticket_image',
+            'client__shipping_addresses',
+            'shipment__internal_comment',
+            'shipment__whatsapp_sent_at',
+            'shipment__package_length',
+            'shipment__package_width',
+            'shipment__package_height',
+            'shipment__package_weight',
+            'shipment__payment_date',
+            'shipment__mission__client_balance_snapshots',
+            'shipment__mission__ticket_image',
+            'shipment__client__shipping_addresses',
+        )
         .prefetch_related(Prefetch('shipments', queryset=get_shipment_summary_queryset()))
         .order_by('-created_at', '-id')
     )
 
 
 def get_payment_product_queryset():
-    return ProductItem.objects.select_related('client', 'mission', 'store', 'payer').order_by('-created_at', '-id')
+    return (
+        ProductItem.objects.select_related('mission', 'payer')
+        .only(
+            'id',
+            'name',
+            'image',
+            'charged_price',
+            'real_price',
+            'payer_id',
+            'status',
+            'mission_id',
+            'created_at',
+            'mission__id',
+            'mission__name',
+            'payer__id',
+            'payer__username',
+        )
+        .order_by('-created_at', '-id')
+    )
 
 
 def get_payment_entry_queryset():
-    return ShoppingPaymentEntry.objects.select_related('created_by', 'payment__mission').order_by('-created_at', '-id')
+    return (
+        ShoppingPaymentEntry.objects.select_related('created_by', 'payment__mission')
+        .only(
+            'id',
+            'payment_id',
+            'amount',
+            'total_after',
+            'entry_kind',
+            'group_token',
+            'created_by_id',
+            'created_at',
+            'created_by__id',
+            'created_by__username',
+            'payment__id',
+            'payment__mission_id',
+            'payment__mission__id',
+            'payment__mission__name',
+        )
+        .order_by('-created_at', '-id')
+    )
 
 
 def get_payment_queryset():
@@ -2254,12 +2323,18 @@ class ProductItemViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = ['client', 'status', 'receipt']
 
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return ProductItemNestedSerializer
+        return ProductItemSerializer
+
     def get_queryset(self):
-        queryset = super().get_queryset()
-        queryset = queryset.select_related(
-            'client', 'mission', 'store', 'payer', 'receipt', 'shipment'
-        ).prefetch_related(
-            Prefetch('shipments', queryset=get_shipment_summary_queryset()),
+        queryset = get_product_nested_queryset() if self.action == 'list' else (
+            super().get_queryset().select_related(
+                'client', 'mission', 'store', 'payer', 'receipt', 'shipment'
+            ).prefetch_related(
+                Prefetch('shipments', queryset=get_shipment_summary_queryset()),
+            )
         )
         client_id = self.request.query_params.get('client_id')
         receipt_id = self.request.query_params.get('receipt_id')
@@ -2498,6 +2573,14 @@ class ReceiptViewSet(viewsets.ModelViewSet):
     serializer_class = ReceiptSerializer
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return ReceiptListSerializer
+        return ReceiptSerializer
+
+    def get_queryset(self):
+        return get_receipt_queryset()
 
     def perform_create(self, serializer):
         receipt = serializer.save()

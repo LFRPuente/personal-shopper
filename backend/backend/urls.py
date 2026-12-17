@@ -1,4 +1,7 @@
+import posixpath
+
 from django.contrib import admin
+from django.http import Http404
 from django.urls import path, include, re_path
 from django.views.static import serve
 
@@ -15,6 +18,10 @@ urlpatterns = [
 def serve_media(request, path):
     # Photos and evidence keep the same public addresses as before; this route no
     # longer depends on DEBUG, so debug mode can stay off in production.
+    normalized = posixpath.normpath('/' + (path or '')).lstrip('/')
+    parts = [part for part in normalized.split('/') if part]
+    if not parts or any(part.startswith('.') for part in parts) or normalized.lower().endswith('.json'):
+        raise Http404()
     return serve(request, path, document_root=settings.MEDIA_ROOT, show_indexes=False)
 
 

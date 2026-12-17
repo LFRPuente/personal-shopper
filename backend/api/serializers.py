@@ -68,6 +68,147 @@ def get_client_shipment_number(obj):
     ).count()
 
 
+def _fmt_dt(value):
+    if value is None:
+        return None
+    text = value.isoformat()
+    if text.endswith('+00:00'):
+        return text[:-6] + 'Z'
+    return text
+
+
+def _fmt_date(value):
+    return value.isoformat() if value is not None else None
+
+
+def _fmt_dec(value):
+    if value is None:
+        return None
+    return f'{value:.2f}'
+
+
+def _fmt_media(field_file):
+    if not field_file:
+        return None
+    try:
+        return field_file.url
+    except Exception:
+        return None
+
+
+def _serialize_shipment_nested_summary(instance):
+    client = getattr(instance, 'client', None)
+    mission = getattr(instance, 'mission', None)
+    mission_name = mission.name if mission is not None else None
+    shipping_address = (getattr(instance, 'shipping_address', '') or '')
+    if not shipping_address and client is not None:
+        shipping_address = getattr(client, 'shipping_address', '') or ''
+    return {
+        'id': instance.id,
+        'client': instance.client_id,
+        'shopping': instance.mission_id,
+        'shopping_name': mission_name,
+        'mission_name': mission_name,
+        'carrier': instance.carrier,
+        'tracking_number': instance.tracking_number,
+        'second_package': instance.second_package,
+        'guide_price': _fmt_dec(instance.guide_price),
+        'client_price': _fmt_dec(instance.client_price),
+        'includes_insurance': instance.includes_insurance,
+        'insurance_price': _fmt_dec(instance.insurance_price),
+        'insurance_sale_price': _fmt_dec(instance.insurance_sale_price),
+        'shipping_address': shipping_address,
+        'status': instance.status,
+        'created_at': _fmt_dt(instance.created_at),
+        'updated_at': _fmt_dt(instance.updated_at),
+    }
+
+
+def _serialize_product_nested(obj, shipment_cache):
+    client = obj.client
+    mission = obj.mission
+    store = obj.store
+    payer = obj.payer
+    mission_name = mission.name if mission is not None else None
+    mission_date = _fmt_dt(mission.start_time) if mission is not None else None
+    shipment = get_latest_related_shipment(obj)
+    if shipment is not None:
+        key = (shipment.pk, shipment.updated_at)
+        summary = shipment_cache.get(key)
+        if summary is None:
+            summary = _serialize_shipment_nested_summary(shipment)
+            shipment_cache[key] = summary
+        shipment_data = dict(summary)
+    else:
+        shipment_data = None
+    return {
+        'id': obj.id,
+        'image': _fmt_media(obj.image),
+        'client_name': client.name if client is not None else '',
+        'store_name': store.name if store is not None else None,
+        'payer_username': payer.username if payer is not None else None,
+        'shopping': obj.mission_id,
+        'shopping_name': mission_name,
+        'shopping_date': mission_date,
+        'mission_name': mission_name,
+        'mission_date': mission_date,
+        'shipment': shipment_data,
+        'name': obj.name,
+        'description': obj.description,
+        'tags': obj.tags,
+        'charged_price': _fmt_dec(obj.charged_price),
+        'real_price': _fmt_dec(obj.real_price),
+        'apply_discount': obj.apply_discount,
+        'discount_percentage': _fmt_dec(obj.discount_percentage),
+        'discount_uses_global': obj.discount_uses_global,
+        'status': obj.status,
+        'shipment_previous_status': obj.shipment_previous_status,
+        'created_at': _fmt_dt(obj.created_at),
+        'purchase_date': _fmt_date(obj.purchase_date),
+        'client': obj.client_id,
+        'payer': obj.payer_id,
+        'added_by': obj.added_by_id,
+        'receipt': obj.receipt_id,
+        'mission': obj.mission_id,
+        'store': obj.store_id,
+    }
+
+
+def _serialize_payment_product(obj):
+    mission = obj.mission
+    payer = obj.payer
+    return {
+        'id': obj.id,
+        'name': obj.name,
+        'image': _fmt_media(obj.image),
+        'charged_price': _fmt_dec(obj.charged_price),
+        'real_price': _fmt_dec(obj.real_price),
+        'payer': obj.payer_id,
+        'payer_username': payer.username if payer is not None else None,
+        'status': obj.status,
+        'shopping': obj.mission_id,
+        'shopping_name': mission.name if mission is not None else None,
+    }
+
+
+def _serialize_payment_entry(obj):
+    created_by = obj.created_by
+    payment = obj.payment
+    mission = payment.mission if payment is not None else None
+    return {
+        'id': obj.id,
+        'amount': _fmt_dec(obj.amount),
+        'total_after': _fmt_dec(obj.total_after),
+        'entry_kind': obj.entry_kind,
+        'group_token': obj.group_token,
+        'shopping': payment.mission_id if payment is not None else None,
+        'shopping_name': mission.name if mission is not None else None,
+        'created_by': obj.created_by_id,
+        'created_by_username': created_by.username if created_by is not None else None,
+        'created_at': _fmt_dt(obj.created_at),
+    }
+
+
 class RelativeImageField(serializers.ImageField):
     def to_representation(self, value):
         if not value:
@@ -392,15 +533,22 @@ class ProductItemSerializer(serializers.ModelSerializer):
 
 
 class ProductItemNestedSerializer(ProductItemSerializer):
+    def to_representation(self, instance):
+        cache = (
+            self.context.setdefault('_shipment_summary_cache', {})
+            if isinstance(self.context, dict)
+            else {}
+        )
+        return _serialize_product_nested(instance, cache)
+
     def get_shipment(self, obj):
         shipment = get_latest_related_shipment(obj)
         if not shipment:
             return None
-        # Many products share a shipment: build its summary once per response.
         cache = self.context.setdefault('_shipment_summary_cache', {}) if isinstance(self.context, dict) else {}
         key = (shipment.pk, shipment.updated_at)
         if key not in cache:
-            cache[key] = ShipmentNestedSummarySerializer(shipment, context=self.context).data
+            cache[key] = _serialize_shipment_nested_summary(shipment)
         return dict(cache[key])
 
 
@@ -531,6 +679,9 @@ class ShoppingPaymentProductSerializer(serializers.ModelSerializer):
     shopping_name = serializers.CharField(source='mission.name', read_only=True, default=None)
     payer_username = serializers.CharField(source='payer.username', read_only=True, default=None)
 
+    def to_representation(self, instance):
+        return _serialize_payment_product(instance)
+
     class Meta:
         model = ProductItem
         fields = [
@@ -555,6 +706,9 @@ class ShoppingPaymentEntrySerializer(serializers.ModelSerializer):
     shopping_name = serializers.CharField(
         source='payment.mission.name', read_only=True, default=None
     )
+
+    def to_representation(self, instance):
+        return _serialize_payment_entry(instance)
 
     class Meta:
         model = ShoppingPaymentEntry
@@ -599,6 +753,39 @@ class ShoppingPaymentSerializer(serializers.ModelSerializer):
 
     def get_balance(self, obj):
         return round(self.get_products_total(obj) - float(obj.amount or 0), 2)
+
+    def to_representation(self, instance):
+        products = list(instance.products.all())
+        entries = list(instance.entries.all())
+        total = 0
+        for product in products:
+            amount = product.charged_price if product.charged_price is not None else product.real_price
+            if amount is not None:
+                total += float(amount)
+        products_total = round(total, 2)
+        balance = round(products_total - float(instance.amount or 0), 2)
+        mission = instance.mission
+        client = instance.client
+        created_by = instance.created_by
+        return {
+            'id': instance.id,
+            'shopping': instance.mission_id,
+            'shopping_name': mission.name if mission is not None else None,
+            'client_name': client.name if client is not None else None,
+            'created_by_username': created_by.username if created_by is not None else None,
+            'products_detail': [_serialize_payment_product(p) for p in products],
+            'entries': [_serialize_payment_entry(e) for e in entries],
+            'products_total': products_total,
+            'balance': balance,
+            'amount': _fmt_dec(instance.amount),
+            'note': instance.note,
+            'created_at': _fmt_dt(instance.created_at),
+            'updated_at': _fmt_dt(instance.updated_at),
+            'client': instance.client_id,
+            'mission': instance.mission_id,
+            'created_by': instance.created_by_id,
+            'products': [p.id for p in products],
+        }
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -677,6 +864,10 @@ class ReceiptSerializer(serializers.ModelSerializer):
     class Meta:
         model = Receipt
         fields = '__all__'
+
+
+class ReceiptListSerializer(ReceiptSerializer):
+    items = ProductItemNestedSerializer(many=True, read_only=True)
 
 
 class StoreSerializer(serializers.ModelSerializer):
