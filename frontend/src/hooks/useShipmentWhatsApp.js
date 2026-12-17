@@ -50,6 +50,13 @@ export function buildWarehouseReminder(clientName, { items }, shareUrl) {
 
 const SENT_SHIPMENTS_KEY = 'shipment_whatsapp_sent_ids';
 
+export function isShipmentWhatsAppSent(shipment, sentShipmentWhatsAppIds) {
+  if (!shipment) return false;
+  if (shipment.whatsapp_sent_at) return true;
+  const id = Number(shipment.id);
+  return Number.isFinite(id) && typeof sentShipmentWhatsAppIds?.has === 'function' && sentShipmentWhatsAppIds.has(id);
+}
+
 function readSentShipments() {
   try {
     const ids = JSON.parse(localStorage.getItem(SENT_SHIPMENTS_KEY) || '[]');
@@ -59,7 +66,7 @@ function readSentShipments() {
   }
 }
 
-export function useShipmentWhatsApp({ user, setClients, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess }) {
+export function useShipmentWhatsApp({ user, setClients, setShipments, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess }) {
   const [activeMessage, setActiveMessage] = V.useState(null);
   const [sentShipmentWhatsAppIds, setSentShipmentWhatsAppIds] = V.useState(readSentShipments);
   const busyRef = V.useRef(false);
@@ -116,6 +123,7 @@ export function useShipmentWhatsApp({ user, setClients, apiFetch, generateClient
         body: JSON.stringify({
           chat_id: chatId,
           text: draft.text.trim(),
+          ...(shipment ? { shipment_id: shipment.id } : {}),
           ...(client ? { warehouse_client_id: recipient.id } : {}),
         }),
       });
@@ -132,6 +140,14 @@ export function useShipmentWhatsApp({ user, setClients, apiFetch, generateClient
           // Keep the indicator for the current session if storage is unavailable.
         }
         setSentShipmentWhatsAppIds(nextIds);
+        if (typeof setShipments === 'function') {
+          const whatsappSentAt = sent.whatsapp_sent_at || new Date().toISOString();
+          setShipments((items) => (Array.isArray(items) ? items : []).map((item) => (
+            Number(item && item.id) === Number(shipment.id)
+              ? { ...item, whatsapp_sent_at: whatsappSentAt }
+              : item
+          )));
+        }
       }
       if (client) {
         setClients((clients) => clients.map((item) => item.id === client.id
@@ -146,7 +162,7 @@ export function useShipmentWhatsApp({ user, setClients, apiFetch, generateClient
       busyRef.current = false;
       setActiveMessage(null);
     }
-  }, [user, setClients, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess, sentShipmentWhatsAppIds]);
+  }, [user, setClients, setShipments, apiFetch, generateClientHistoryShareLink, openInputDialog, notifyInfo, notifyError, notifySuccess, sentShipmentWhatsAppIds]);
 
   const sendShipmentWhatsApp = V.useCallback((shipment) => {
     if (shipment?.id && shipment.client) return compose({ shipment });

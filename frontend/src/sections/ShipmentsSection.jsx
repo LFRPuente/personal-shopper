@@ -13,6 +13,7 @@ import {
 } from '../utils.js';
 import { useShipmentsContext } from '../AppContext.jsx';
 import ShipmentPaymentDate from '../components/ShipmentPaymentDate.jsx';
+import { isShipmentWhatsAppSent } from '../hooks/useShipmentWhatsApp.js';
 import { createShipmentPackage, SHIPMENT_PACKAGE_FIELDS } from '../shipmentPackages.js';
 
 export const SHIPMENTS_SECTION_REQUIRED_CONTEXT = [
@@ -1193,7 +1194,7 @@ const ShipmentsSection = V.memo(function ShipmentsSection() {
               : 'modern-list space-y-2',
             children: shipments.map((shipment) => {
               const isExpanded = isShipmentExpanded(shipment.id);
-              const whatsappSent = sentShipmentWhatsAppIds.has(Number(shipment.id));
+              const whatsappSent = isShipmentWhatsAppSent(shipment, sentShipmentWhatsAppIds);
               const whatsappLabel = whatsappSent ? 'WhatsApp enviado · Volver a enviar' : 'Enviar link del envío por WhatsApp';
               const clientBalance = isExpanded ? Number(clientBalances[shipment.client]) || 0 : 0;
               const clientBalanceLoading = isExpanded && clientBalanceLoadingIds.includes(Number(shipment.client));

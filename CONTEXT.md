@@ -9,6 +9,13 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Icono de pantalla de inicio en iPhone (PS)
+
+- Publicado el 2026-12-16 con autorización del usuario en `78b421a`. El icono tenía fondo transparente y iOS lo pintaba de negro. Se agregó `frontend/public/apple-touch-icon.png` (180x180, fondo blanco, sin transparencia) y `index.html` lo enlaza con `?v=20261216`; si cambia el dibujo, subir ese número porque Cloudflare y Safari guardan la imagen un año. `favicon.png` no cambió.
+- HEAD, GitHub `origin/main` y los frontends de Dev y PS quedaron en `78b421a` (estampa encontrada en los archivos publicados; no se abrió Configuración con sesión). Solo se recreó el frontend de PS; backend, programador, Postgres y Redis conservaron sus contenedores, sin migraciones. PS web 200 y API 401 sin sesión. Dev apagado con sus volúmenes.
+- Respaldo del frontend anterior: `/Users/homeserver/backups/personal-shopper-prod/icono-20261216T170513Z/` con copia verificada en HDD_ORANGE4TB e imagen `personal-shopper-frontend:before-icono-c96b8c2`.
+- Confirmado por el usuario en su iPhone el 2026-12-16: se ve blanco. Sin pendientes.
+
 ### Leyenda de avisos automáticos de bodega (PS)
 
 - Publicado el 2026-12-15 en `c96b8c2`. El título «Avisos automáticos de bodega» muestra debajo «Clientes con productos de más de 30 días» con texto secundario. Se verificaron la leyenda y la estampa en Configuración de Dev y PS con Chromium y API simulada. HEAD y GitHub coinciden con ambos frontends.

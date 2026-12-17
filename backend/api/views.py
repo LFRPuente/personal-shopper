@@ -196,7 +196,7 @@ def get_shopping_data_value(request):
 
 # Public client links carry what the client page shows (sale prices, photos, tracking),
 # never purchase costs or who on the team paid.
-PUBLIC_HIDDEN_SHIPMENT_FIELDS = ('guide_price', 'insurance_price', 'created_by')
+PUBLIC_HIDDEN_SHIPMENT_FIELDS = ('guide_price', 'insurance_price', 'created_by', 'whatsapp_sent_at')
 PUBLIC_HIDDEN_PRODUCT_FIELDS = ('payer', 'payer_username', 'real_price')
 
 
@@ -1009,6 +1009,20 @@ def send_waha_text(request):
         broadcast_update('clients', action='updated', object_id=client.id)
         return Response({'ok': True, 'warehouse_reminder_status': warehouse_reminders.SENT})
 
+    shipment = None
+    if 'shipment_id' in request.data and request.data['shipment_id'] not in (None, ''):
+        try:
+            shipment_id = int(request.data['shipment_id'])
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    'error': 'Envio invalido.',
+                    'detail': 'Envio invalido.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        shipment = get_object_or_404(Shipment, pk=shipment_id)
+
     raw_chat_id = str(request.data.get('chat_id') or '').strip()
     if raw_chat_id:
         chat_id = raw_chat_id
@@ -1030,39 +1044,18 @@ def send_waha_text(request):
         suffix = str(profile.waha_chat_id_suffix or '@c.us').strip() or '@c.us'
         chat_digits = phone if country_code and phone.startswith(country_code) else f'{country_code}{phone}'
         chat_id = f'{chat_digits}{suffix}'
-    payload = {
-        'session': session,
-        'chatId': chat_id,
-        'text': text,
-    }
-    headers = {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'personal-shopper/1.0 (+https://ps.servidorfs.com)',
-    }
-    if api_key:
-        headers['X-Api-Key'] = api_key
-    outbound_request = urllib_request.Request(
-        api_url,
-        data=json.dumps(payload).encode('utf-8'),
-        headers=headers,
-        method='POST',
-    )
     try:
-        with urllib_request.urlopen(outbound_request, timeout=20) as response:
-            response_text = response.read().decode('utf-8', errors='replace')
-            response_payload = None
-            if response_text:
-                try:
-                    response_payload = json.loads(response_text)
-                except json.JSONDecodeError:
-                    response_payload = response_text
-            return Response({
-                'ok': True,
-                'chat_id': chat_id,
-                'status_code': response.status,
-                'response': response_payload,
-            })
+        result = _send_waha_text_with_profile(profile, chat_id, text)
+        if shipment is not None and result.get('ok') is True:
+            sent_at = timezone.now()
+            Shipment.objects.filter(pk=shipment.pk).update(whatsapp_sent_at=sent_at)
+            broadcast_update('shipments', action='updated', object_id=shipment.id)
+            result = {
+                **result,
+                'shipment_id': shipment.id,
+                'whatsapp_sent_at': sent_at.isoformat(),
+            }
+        return Response(result)
     except urllib_error.HTTPError as exc:
         response_text = exc.read().decode('utf-8', errors='replace')
         message = _format_waha_error_body(response_text, exc.code)

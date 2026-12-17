@@ -1155,7 +1155,7 @@ class ShipmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Shipment
-        exclude = ('internal_comment',)
+        exclude = ('internal_comment', 'whatsapp_sent_at')
         read_only_fields = ['created_by']
         validators = []
         extra_kwargs = {
@@ -1240,6 +1240,7 @@ class ShipmentListSerializer(serializers.ModelSerializer):
             'evidence_count',
             'payment_date',
             'internal_comment',
+            'whatsapp_sent_at',
             'created_at',
             'updated_at',
         ]
