@@ -7,11 +7,12 @@ from urllib import error as urllib_error
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from api.management.commands.warehouse_reminders import Command
-from api.models import Client, ProductItem, UserProfile
+from api.models import Client, ClientHistoryShareLink, ProductItem, UserProfile
 from api.shortlinks import generate_shipment_slug, shorten_share_url
 
 
@@ -123,3 +124,47 @@ class ShortlinksTests(TestCase):
         Command().send_batch(today, profile)
         shorten_mock.assert_called_once()
         self.assertIn('https://g02u.link/Shared1', send_mock.call_args.args[2])
+
+    @patch('api.views.broadcast_update')
+    def test_creating_client_via_api_automatically_creates_active_share_link(self, broadcast_mock):
+        user = User.objects.create_user(username='client-creator')
+        api = APIClient()
+        api.force_authenticate(user)
+
+        resp = api.post('/api/clients/', {'name': 'Clienta Nueva', 'phone': '5559998888'}, format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        client_id = resp.data['id']
+
+        link = ClientHistoryShareLink.objects.filter(client_id=client_id, is_active=True).first()
+        self.assertIsNotNone(link)
+        self.assertTrue(link.public_token)
+        self.assertEqual(link.created_by_id, user.id)
+
+        # Public share link works immediately without pressing any copy button first.
+        api.force_authenticate(None)
+        pub = api.get(f'/api/public/client-share/{link.public_token}/')
+        self.assertEqual(pub.status_code, 200)
+        self.assertEqual(pub.data['client_name'], 'Clienta Nueva')
+
+    def test_ensure_client_share_links_command_backfills_missing_without_touching_existing(self):
+        user = User.objects.create_user(username='backfill-tester')
+        existing_client = Client.objects.create(name='Ya Tiene', added_by=user)
+        existing_link = ClientHistoryShareLink.objects.create(
+            client=existing_client,
+            public_token='keep-this-exact-token',
+            token_hash='a' * 64,
+            created_by=user,
+            is_active=True,
+        )
+        missing_a = Client.objects.create(name='Pendiente A', added_by=user)
+        missing_b = Client.objects.create(name='Pendiente B')
+
+        call_command('ensure_client_share_links', '--dry-run')
+        self.assertFalse(ClientHistoryShareLink.objects.filter(client=missing_a).exists())
+
+        call_command('ensure_client_share_links')
+        existing_link.refresh_from_db()
+        self.assertEqual(existing_link.public_token, 'keep-this-exact-token')
+        self.assertTrue(ClientHistoryShareLink.objects.filter(client=missing_a, is_active=True).exclude(public_token='').exists())
+        self.assertTrue(ClientHistoryShareLink.objects.filter(client=missing_b, is_active=True).exclude(public_token='').exists())
+

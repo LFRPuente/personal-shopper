@@ -1406,6 +1406,7 @@ def get_or_create_client_history_link(client, user):
         raw_token = str(share_link.public_token or '').strip()
         if not raw_token:
             raw_token = secrets.token_urlsafe(32)
+            share_link.token_hash = hash_share_token(raw_token)
         share_link.public_token = raw_token
         share_link.is_active = True
         if not share_link.created_by_id:
@@ -1413,6 +1414,7 @@ def get_or_create_client_history_link(client, user):
         share_link.save(
             update_fields=[
                 'public_token',
+                'token_hash',
                 'is_active',
                 'created_by',
             ],
@@ -2318,8 +2320,9 @@ class ClientViewSet(viewsets.ModelViewSet):
         return Response({'client': client.id, 'balance': calculate_client_share_balance_total(client)})
 
     def perform_create(self, serializer):
-        # Asigna el Agente automáticamente
+        # Asigna el Agente automáticamente y crea su enlace de historial activo de inmediato
         client = serializer.save(added_by=self.request.user)
+        get_or_create_client_history_link(client, self.request.user)
         # <-------- seccion 8: notificar cambios de clientes
         broadcast_update('clients', action='created', object_id=client.id)
 
