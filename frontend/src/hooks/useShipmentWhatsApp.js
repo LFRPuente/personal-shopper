@@ -104,12 +104,19 @@ export function useShipmentWhatsApp({ user, setClients, setShipments, apiFetch, 
         return;
       }
 
-      const result = await generateClientHistoryShareLink(recipient);
-      const url = new URL(result.share_url, window.location.origin);
-      if (shipment) url.searchParams.set('focus_shipment_id', String(shipment.id));
+      const result = await generateClientHistoryShareLink(
+        recipient,
+        shipment ? { focusShipmentId: shipment.id } : {},
+      );
+      let shareUrl = String(result.share_url || '').trim();
+      if (shipment && shareUrl.includes('/share/client/') && !shareUrl.includes('focus_shipment_id=')) {
+        const url = new URL(shareUrl, window.location.origin);
+        url.searchParams.set('focus_shipment_id', String(shipment.id));
+        shareUrl = url.toString();
+      }
       const text = shipment
-        ? buildShipmentClosingMessage(recipient.name, url.toString())
-        : buildWarehouseReminder(recipient.name, aged, url.toString());
+        ? buildShipmentClosingMessage(recipient.name, shareUrl)
+        : buildWarehouseReminder(recipient.name, aged, shareUrl);
 
       const draft = await openInputDialog({
         title: shipment ? 'Cierre de cajita por WhatsApp' : 'Recordatorio de bodega por WhatsApp',

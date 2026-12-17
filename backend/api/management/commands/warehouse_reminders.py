@@ -8,6 +8,7 @@ from django.db import close_old_connections, transaction
 from django.utils import timezone
 
 from api.models import Client, UserProfile
+from api.shortlinks import shorten_share_url
 from api.system_settings import (
     DEFAULT_REMINDER_DAY, DEFAULT_REMINDER_TIME, get_system_time_zone, warehouse_reminder_schedule,
     warehouse_reminders_available, warehouse_reminders_enabled,
@@ -105,7 +106,8 @@ class Command(BaseCommand):
 
             def send():
                 _, token = get_or_create_client_history_link(client, profile.user)
-                url = build_public_client_share_url(None, token)
+                long_url = build_public_client_share_url(None, token)
+                url = shorten_share_url(long_url, description=f'PS Historial - {client.name}'.strip(' -'))
                 return _send_waha_text_with_profile(profile, chat_id, message_for(client.name, days, url))
 
             try:

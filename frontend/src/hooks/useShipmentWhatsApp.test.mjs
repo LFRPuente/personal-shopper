@@ -8,7 +8,7 @@ const source = readFileSync(new URL('./useShipmentWhatsApp.js', import.meta.url)
   .replaceAll('export ', '')
   + '\nglobalThis.exports = { useShipmentWhatsApp, isShipmentWhatsAppSent };';
 
-function setup({ initialShipments = [], apiFetch, openInputDialog }) {
+function setup({ initialShipments = [], apiFetch, openInputDialog, generateClientHistoryShareLink }) {
   const slots = [];
   let cursor = 0;
   let shipments = [...initialShipments];
@@ -55,7 +55,7 @@ function setup({ initialShipments = [], apiFetch, openInputDialog }) {
       setClients() {},
       setShipments,
       apiFetch,
-      generateClientHistoryShareLink: async () => ({ share_url: 'https://ps.servidorfs.com/share/client/abc/' }),
+      generateClientHistoryShareLink: generateClientHistoryShareLink || (async () => ({ share_url: 'https://ps.servidorfs.com/share/client/abc/' })),
       openInputDialog,
       notifyInfo: (m) => notifications.info.push(m),
       notifyError: (m) => notifications.error.push(m),
@@ -79,9 +79,11 @@ test('isShipmentWhatsAppSent detects server whatsapp_sent_at even with empty loc
   assert.equal(isShipmentWhatsAppSent({ id: 42, whatsapp_sent_at: null }, new Set([42])), true);
 });
 
-test('sendShipmentWhatsApp sends shipment_id and updates shipment.whatsapp_sent_at in state', async () => {
+test('sendShipmentWhatsApp passes focusShipmentId and preserves short g02u.link URL intact', async () => {
   const calls = [];
+  let draftText = '';
   const sentAt = '2026-12-16T22:50:00.000Z';
+  const shareCalls = [];
   const env = setup({
     initialShipments: [
       { id: 101, client: 7, whatsapp_sent_at: null },
@@ -95,11 +97,22 @@ test('sendShipmentWhatsApp sends shipment_id and updates shipment.whatsapp_sent_
       }
       throw new Error(`Unexpected path ${path}`);
     },
-    openInputDialog: async ({ fields }) => ({ text: fields[0].value }),
+    openInputDialog: async ({ fields }) => {
+      draftText = fields[0].value;
+      return { text: draftText };
+    },
+    generateClientHistoryShareLink: async (recipient, opts) => {
+      shareCalls.push({ recipient, opts });
+      return { share_url: 'https://g02u.link/kXm101' };
+    },
   });
 
   const hook = env.render();
   await hook.sendShipmentWhatsApp({ id: 101, client: 7, whatsapp_sent_at: null });
+
+  assert.equal(shareCalls[0].opts.focusShipmentId, 101);
+  assert.ok(draftText.includes('https://g02u.link/kXm101'));
+  assert.ok(!draftText.includes('focus_shipment_id'));
 
   const sendCall = calls.find((c) => c.path === '/whatsapp/send-text/');
   assert.ok(sendCall, 'expected POST /whatsapp/send-text/');

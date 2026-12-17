@@ -51,6 +51,7 @@ from .models import (
     StockCatalogOrder,
 )
 from . import warehouse_reminders
+from .shortlinks import shorten_share_url
 from .system_settings import get_system_time_zone, system_settings_payload, update_system_settings
 from .throttling import PublicOrderThrottle
 from .serializers import (
@@ -1447,10 +1448,33 @@ def create_client_mission_share_link(request):
             status=status.HTTP_404_NOT_FOUND,
         )
     share_link, raw_token = get_or_create_client_history_link(client, request.user)
+    long_url = build_public_client_share_url(request, raw_token)
+    focus_shipment_id = None
+    raw_focus = request.data.get('focus_shipment_id')
+    if raw_focus not in (None, ''):
+        try:
+            parsed_shipment_id = int(raw_focus)
+            if parsed_shipment_id > 0:
+                focus_shipment_id = parsed_shipment_id
+        except (TypeError, ValueError):
+            focus_shipment_id = None
+    if focus_shipment_id is not None:
+        separator = '&' if '?' in long_url else '?'
+        long_url = f'{long_url}{separator}focus_shipment_id={focus_shipment_id}'
+        description = f'PS Envio #{focus_shipment_id} - {client.name}'.strip(' -')
+    else:
+        description = f'PS Historial - {client.name}'.strip(' -')
+    short_url = shorten_share_url(
+        long_url,
+        shipment_id=focus_shipment_id,
+        description=description,
+    )
     serializer = ClientHistoryShareLinkSerializer(share_link)
     return Response(
         {
-            'share_url': build_public_client_share_url(request, raw_token),
+            'share_url': short_url,
+            'long_share_url': long_url,
+            'shortened': short_url != long_url,
             'share_path': f'/share/client/{raw_token}/',
             'link': serializer.data,
         },

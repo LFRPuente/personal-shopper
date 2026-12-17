@@ -397,13 +397,16 @@ export function useClientsDomain({
   ]);
 
   const generateClientHistoryShareLink = V.useCallback(
-    async (client) => {
+    async (client, options = {}) => {
       if (!client) throw new Error("Cliente invalido.");
+      const focusShipmentId = Number(options && options.focusShipmentId);
+      const body = { client: client.id };
+      if (Number.isInteger(focusShipmentId) && focusShipmentId > 0) {
+        body.focus_shipment_id = focusShipmentId;
+      }
       const result = await apiFetch("/client-share-links/", {
         method: "POST",
-        body: JSON.stringify({
-          client: client.id,
-        }),
+        body: JSON.stringify(body),
       });
       if (!result || !result.share_url) throw new Error("No se pudo generar el enlace.");
       return result;
@@ -448,11 +451,18 @@ export function useClientsDomain({
     async (shipment) => {
       if (!shipment || !shipment.id || !shipment.client) return;
       try {
-        const result = await generateClientHistoryShareLink({ id: shipment.client });
-        const url = new URL(result.share_url, window.location.origin);
-        url.searchParams.set("focus_shipment_id", String(shipment.id));
+        const result = await generateClientHistoryShareLink(
+          { id: shipment.client },
+          { focusShipmentId: shipment.id },
+        );
+        let shareUrl = String(result.share_url || "").trim();
+        if (shareUrl.includes("/share/client/") && !shareUrl.includes("focus_shipment_id=")) {
+          const url = new URL(shareUrl, window.location.origin);
+          url.searchParams.set("focus_shipment_id", String(shipment.id));
+          shareUrl = url.toString();
+        }
         const copyMode = await copyTextToClipboard(
-          url.toString(),
+          shareUrl,
           "Copia el link del cliente:",
         );
         const key = `shipment-client-history-share-${shipment.id}`;
