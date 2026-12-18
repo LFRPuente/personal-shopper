@@ -168,3 +168,39 @@ class ShortlinksTests(TestCase):
         self.assertTrue(ClientHistoryShareLink.objects.filter(client=missing_a, is_active=True).exclude(public_token='').exists())
         self.assertTrue(ClientHistoryShareLink.objects.filter(client=missing_b, is_active=True).exclude(public_token='').exists())
 
+    def test_public_share_meta_returns_clean_client_title_without_numbers(self):
+        import hashlib
+        client = Client.objects.create(name='María José 9995')
+        token = 'meta-preview-token-123'
+        link = ClientHistoryShareLink.objects.create(
+            client=client,
+            public_token=token,
+            token_hash=hashlib.sha256(token.encode()).hexdigest(),
+            is_active=True,
+        )
+        api = APIClient()
+
+        # Client history URL
+        resp = api.get('/api/public/share-meta/', HTTP_X_ORIGINAL_URI=f'/share/client/{token}/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp['X-Share-Title'], 'Historial de Mar&#237;a Jos&#233;')
+        self.assertIn('compras y env', resp['X-Share-Description'])
+        # Must NOT touch last_accessed_at on link previews!
+        link.refresh_from_db()
+        self.assertIsNone(link.last_accessed_at)
+
+        # Focused shipment URL
+        resp2 = api.get(
+            '/api/public/share-meta/',
+            HTTP_X_ORIGINAL_URI=f'/share/client/{token}/?focus_shipment_id=195',
+        )
+        self.assertEqual(resp2.status_code, 200)
+        self.assertEqual(resp2['X-Share-Title'], 'Historial de Mar&#237;a Jos&#233;')
+        self.assertIn('productos de tu env', resp2['X-Share-Description'])
+
+        # Unknown token falls back gracefully (never 500, never leaks Compratelo con Pao)
+        resp3 = api.get('/api/public/share-meta/', HTTP_X_ORIGINAL_URI='/share/client/nonexistent/')
+        self.assertEqual(resp3.status_code, 200)
+        self.assertEqual(resp3['X-Share-Title'], 'Historial')
+
+

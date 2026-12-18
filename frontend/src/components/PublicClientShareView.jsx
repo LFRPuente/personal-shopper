@@ -51,6 +51,19 @@ export default function PublicClientShareView({
   publicShipmentEditorOverlay,
   publicShipmentProductPickerOverlay,
 }) {
+    V.useEffect(() => {
+      const rawName = String((publicClientShareData && publicClientShareData.client_name) || '');
+      const cleanName = rawName
+        .replace(/\d+/g, '')
+        .replace(/^[\s#.:_\-–—()]+|[\s#.:_\-–—()]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      document.title = cleanName ? `Historial de ${cleanName}` : 'Historial';
+      return () => {
+        document.title = 'Compratelo con Pao';
+      };
+    }, [publicClientShareData]);
+
     return c.jsxs("div", {
       className:
         "public-client-history w-full min-h-[100dvh] bg-background-light dark:bg-background-dark flex justify-center px-4 py-6",

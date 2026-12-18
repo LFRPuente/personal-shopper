@@ -18,10 +18,12 @@ from asgiref.sync import async_to_sync
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 import hashlib
+import html
 import secrets
 import json
 import re
 from urllib import error as urllib_error
+from urllib import parse as urllib_parse
 from urllib import request as urllib_request
 from .models import (
     Client,
@@ -1528,6 +1530,67 @@ def create_shipment_share_link(request):
         },
         status=status.HTTP_201_CREATED,
     )
+
+
+def clean_client_display_name(raw_name):
+    name = re.sub(r'\d+', '', str(raw_name or '')).strip(' #.:_-–—()')
+    return ' '.join(name.split())
+
+
+def _encode_html_header(text):
+    return html.escape(str(text or ''), quote=True).encode('ascii', 'xmlcharrefreplace').decode('ascii')
+
+
+@api_view(['GET', 'HEAD'])
+@permission_classes([AllowAny])
+def public_share_meta_view(request):
+    """Lightweight read-only metadata subrequest for nginx auth_request on /share/* pages.
+
+    Always returns HTTP 200 with ASCII-safe HTML-encoded headers so link previews
+    (WhatsApp, iMessage, Telegram, browsers) show 'Historial de <Nombre>' without numbers.
+    """
+    title = 'Historial'
+    description = 'Revisa tus compras y envíos'
+    try:
+        raw_uri = request.META.get('HTTP_X_ORIGINAL_URI') or request.query_params.get('uri') or ''
+        parsed = urllib_parse.urlsplit(str(raw_uri))
+        match = re.match(r'^/share/(client|shipment)/([^/]+)/?$', parsed.path or '', flags=re.IGNORECASE)
+        if match:
+            share_type = match.group(1).lower()
+            token = urllib_parse.unquote(match.group(2))
+            query_params = urllib_parse.parse_qs(parsed.query)
+            if share_type == 'shipment' or query_params.get('focus_shipment_id') or query_params.get('shipment'):
+                description = 'Revisa los productos de tu envío'
+            token_hash = hash_share_token(token)
+            client_name = ''
+            if share_type == 'client':
+                share_link = (
+                    ClientHistoryShareLink.objects.select_related('client')
+                    .only('id', 'expires_at', 'client__name')
+                    .filter(Q(public_token=token) | Q(token_hash=token_hash), is_active=True)
+                    .first()
+                )
+                if share_link and not share_link.is_expired and share_link.client:
+                    client_name = share_link.client.name
+            else:
+                share_link = (
+                    ShipmentShareLink.objects.select_related('shipment__client')
+                    .only('id', 'expires_at', 'shipment__client__name')
+                    .filter(token_hash=token_hash, is_active=True)
+                    .first()
+                )
+                if share_link and not share_link.is_expired and share_link.shipment and share_link.shipment.client:
+                    client_name = share_link.shipment.client.name
+            clean_name = clean_client_display_name(client_name)
+            if clean_name:
+                title = f'Historial de {clean_name}'
+    except Exception:
+        pass
+    response = Response(status=status.HTTP_200_OK)
+    response['X-Share-Title'] = _encode_html_header(title)
+    response['X-Share-Description'] = _encode_html_header(description)
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @api_view(['GET'])

@@ -9,6 +9,22 @@ This file is the current project context and working agreement. Recent dated not
 - Al abrir otro chat, leer `AGENTS.md`, este contexto y las guías del proyecto; consultar el último cierre y los pendientes en MemPalace y contrastarlos con el estado real antes de actuar. No suponer que se transfirió todo el historial automáticamente.
 - La continuidad se mantiene mediante escrituras explícitas del agente, no mediante una sincronización automática de todo el chat. Estas notas no requieren desplegar ni crear un commit posterior al release que rompa la igualdad de versiones; incorporarlas al próximo commit de trabajo cuando corresponda.
 
+### Creación automática de enlace de historial al crear cliente (2026-12-17 tarde) — publicado en PS (`f628a4c`)
+
+- Publicado en PS el 2026-12-17 (~16:36 CST) con autorización del usuario: release `f628a4c`, también en GitHub `origin/main`. Sin migraciones nuevas.
+- Respaldo previo y reversión: `/Users/homeserver/backups/personal-shopper-prod/release-20261217T223612Z/` (dump custom 349 entradas TOC, `.env`, snapshot de los 95 tokens activos previos) con copia idéntica SHA-256 en `/Volumes/HDD_ORANGE4TB/Backup_Docker_DB/files/personal-shopper-releases/prod/release-20261217T223612Z/`; imágenes previas `personal-shopper-{backend,frontend}:before-release-81be7d1`.
+- Despliegue y backfill en PS: se recrearon `backend` y `frontend` (`--no-deps`), dejando `postgres`, `redis` y `warehouse-reminders` intactos. Se ejecutó `python manage.py ensure_client_share_links` → `total=117, ya_tenian=95, creados=22`; comprobado después `pendientes=0` y **0 tokens previos modificados/perdidos**.
+- Verificación: local `HEAD`, `origin/main`, frontend PS y frontend Dev en `f628a4c` con todos los assets 100 % idénticos antes de apagar Dev; monitor de salud PS `[OK]` (web 200, API 401, 12/100 conexiones Postgres). Dev apagado (4 contenedores detenidos, volúmenes intactos).
+- Pendientes: ninguno de despliegue; solo revisar el sábado 19-dic que el primer aviso automático de bodega del viernes 18-dic 21:00 haya salido bien. Nota local sin commit extra para mantener paridad en `f628a4c`.
+- Detalle técnico (`f628a4c`):
+  - `ClientViewSet.perform_create` (`backend/api/views.py`) llama a `get_or_create_client_history_link(client, self.request.user)` al crear cualquier cliente nuevo, para que Chatwoot (`gemini-panel.py`) encuentre su enlace de inmediato sin esperar a oprimir el botón de copiar. También actualiza `token_hash` si existiera un registro con `public_token` vacío.
+  - Nuevo comando idempotente `python manage.py ensure_client_share_links [--dry-run]` (`backend/api/management/commands/ensure_client_share_links.py`) para generar enlaces solo a los clientes que no tienen uno activo, sin tocar los enlaces ya existentes.
+- Revisión de pendientes actuales:
+  - **PS (producción):** 117 clientas en total → **95** ya tienen enlace activo, **22 pendientes** (ninguna con fila rota/inactiva).
+  - **Dev:** 95 clientas en total → 79 con enlace activo, 16 pendientes (`--dry-run` verificado).
+- Verificación: **98 / 98 pruebas Django** en verde (2 nuevas en `test_shortlinks.py`) + `makemigrations --check` limpio; prueba en vivo en Dev creando cliente temporal vía `POST /api/clients/` → enlace activo creado al instante y `GET /api/public/client-share/<token>/` `200` (cliente temporal eliminado al terminar).
+- Pendiente: autorización del usuario para promover `f628a4c` a PS, correr `python manage.py ensure_client_share_links` en PS para crear los 22 enlaces faltantes (sin tocar los 95 existentes) y apagar Dev.
+
 ### Enlaces cortos con Kutt (`g02u.link`) en Envíos y Recordatorios (2026-12-17 tarde) — publicado en PS (`81be7d1`)
 
 - Publicado en PS el 2026-12-17 (~16:25 CST) con autorización del usuario: release `81be7d1` (`4143019`, `81be7d1`), también en GitHub `origin/main`. Sin migraciones nuevas.
