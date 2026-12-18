@@ -184,7 +184,7 @@ class ShortlinksTests(TestCase):
         resp = api.get('/api/public/share-meta/', HTTP_X_ORIGINAL_URI=f'/share/client/{token}/')
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp['X-Share-Title'], 'Historial de Mar&#237;a Jos&#233;')
-        self.assertIn('compras y env', resp['X-Share-Description'])
+        self.assertEqual(resp['X-Share-Description'], 'Revisa tus Compras, Saldos y Env&#237;os.')
         # Must NOT touch last_accessed_at on link previews!
         link.refresh_from_db()
         self.assertIsNone(link.last_accessed_at)
@@ -196,7 +196,7 @@ class ShortlinksTests(TestCase):
         )
         self.assertEqual(resp2.status_code, 200)
         self.assertEqual(resp2['X-Share-Title'], 'Historial de Mar&#237;a Jos&#233;')
-        self.assertIn('productos de tu env', resp2['X-Share-Description'])
+        self.assertEqual(resp2['X-Share-Description'], 'Revisa tus Compras, Saldos y Env&#237;os.')
 
         # Unknown token falls back gracefully (never 500, never leaks Compratelo con Pao)
         resp3 = api.get('/api/public/share-meta/', HTTP_X_ORIGINAL_URI='/share/client/nonexistent/')

@@ -1550,7 +1550,7 @@ def public_share_meta_view(request):
     (WhatsApp, iMessage, Telegram, browsers) show 'Historial de <Nombre>' without numbers.
     """
     title = 'Historial'
-    description = 'Revisa tus compras y envíos'
+    description = 'Revisa tus Compras, Saldos y Envíos.'
     try:
         raw_uri = request.META.get('HTTP_X_ORIGINAL_URI') or request.query_params.get('uri') or ''
         parsed = urllib_parse.urlsplit(str(raw_uri))
@@ -1558,9 +1558,6 @@ def public_share_meta_view(request):
         if match:
             share_type = match.group(1).lower()
             token = urllib_parse.unquote(match.group(2))
-            query_params = urllib_parse.parse_qs(parsed.query)
-            if share_type == 'shipment' or query_params.get('focus_shipment_id') or query_params.get('shipment'):
-                description = 'Revisa los productos de tu envío'
             token_hash = hash_share_token(token)
             client_name = ''
             if share_type == 'client':
